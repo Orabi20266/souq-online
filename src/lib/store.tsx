@@ -24,6 +24,8 @@ interface AppState {
   courier: CourierProfile;
   couriers: CourierProfile[]; // for admin view
   notifications: Notification[];
+  hasEntered: boolean; // passed landing gate
+  adminUnlocked: boolean; // local device only
 }
 
 interface AppContextValue extends AppState {
@@ -52,6 +54,12 @@ interface AppContextValue extends AppState {
   activeOrderForCustomer: Order | undefined;
   activeOrderForCourier: Order | undefined;
   markNotificationsRead: () => void;
+  enterAsGuest: () => void;
+  unlockAdmin: (pin: string) => boolean;
+  lockAdmin: () => void;
+  registerStore: (payload: { storeName: string; ownerName: string; phone: string; categoryId: Store['categoryId']; address: string; plan: 'monthly' }) => void;
+  reviewStore: (storeId: string, decision: 'approved' | 'rejected') => void;
+  registerCourierLocal: (payload: { name: string; phone: string; vehicle: 'دراجة'|'سيارة'|'مشياً'; idNumber: string }) => void;
 }
 
 const STORAGE_KEY = 'souq-online-state-v1';
@@ -71,6 +79,8 @@ function loadInitial(): AppState {
     notifications: [
       { id: 'n1', message: 'مرحباً بك في سوق أونلاين! اكتشف منتجات المتاجر القريبة.', at: new Date().toISOString(), read: false },
     ],
+    hasEntered: false,
+    adminUnlocked: false,
   };
   if (typeof window === 'undefined') return base;
   try {
@@ -90,6 +100,8 @@ function loadInitial(): AppState {
       cart: parsed.cart || [],
       notifications: parsed.notifications || base.notifications,
       role: (parsed.role as Role) || base.role,
+      hasEntered: Boolean(parsed.hasEntered),
+      adminUnlocked: Boolean(parsed.adminUnlocked),
     };
   } catch {
     return base;
@@ -395,6 +407,89 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, notifications: s.notifications.map((n) => ({ ...n, read: true })) }));
   };
 
+  const enterAsGuest = () => setState((s) => ({ ...s, hasEntered: true, role: 'customer' }));
+
+  const unlockAdmin = (pin: string) => {
+    const expected = (import.meta.env.VITE_ADMIN_PIN) || '2026';
+    const ok = pin.trim() === expected;
+    if (ok) setState((s) => ({ ...s, adminUnlocked: true, hasEntered: true, role: 'admin' }));
+    return ok;
+  };
+
+  const lockAdmin = () => setState((s) => ({ ...s, adminUnlocked: false, role: 'customer' }));
+
+  const registerStore = (payload: { storeName: string; ownerName: string; phone: string; categoryId: Store['categoryId']; address: string; plan: 'monthly' }) => {
+    const now = nowIso();
+    const store: Store = {
+      id: uid('s'),
+      name: payload.storeName,
+      slug: payload.storeName.toLowerCase().replace(/\s+/g, '-').slice(0, 40),
+      categoryId: payload.categoryId,
+      description: 'متجر جديد بانتظار موافقة الإدارة.',
+      logo: 'https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=200&h=200&fit=crop&auto=format',
+      cover: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&h=600&fit=crop&auto=format',
+      location: { id: uid('ls'), label: 'المتجر', address: payload.address, lat: 24.7136, lng: 46.6753 },
+      verified: false,
+      rating: 5,
+      ordersCount: 0,
+      status: 'pending_review',
+      plan: 'monthly',
+      monthlyFee: 199,
+      commissionRate: 5,
+      subscriptionStartedAt: now,
+      commissionStartsAt: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
+      ownerName: payload.ownerName,
+      ownerPhone: payload.phone,
+    };
+    setState((s) => ({
+      ...s,
+      stores: [store, ...s.stores],
+      hasEntered: true,
+      role: 'vendor',
+      user: { ...s.user, name: payload.ownerName || s.user.name, phone: payload.phone || s.user.phone, role: 'vendor' },
+      notifications: [{ id: uid('n'), message: `تم استلام طلب تسجيل متجر "${store.name}" وهو بانتظار موافقة الإدارة.`, at: now, read: false }, ...s.notifications].slice(0, 30),
+    }));
+  };
+
+  const reviewStore = (storeId: string, decision: 'approved' | 'rejected') => {
+    setState((s) => {
+      const stores = s.stores.map((st) => {
+        if (st.id !== storeId) return st;
+        if (decision === 'approved') {
+          return { ...st, status: 'active' as const, verified: true, plan: 'monthly' as const };
+        }
+        return { ...st, status: 'rejected' as const, verified: false };
+      });
+      const store = s.stores.find((x) => x.id === storeId);
+      const notifications = [{ id: uid('n'), message: decision === 'approved' ? `تم قبول متجر "${store?.name || ''}" وتفعيل الاشتراك الشهري.` : `تم رفض متجر "${store?.name || ''}".`, at: nowIso(), read: false }, ...s.notifications].slice(0,30);
+      return { ...s, stores, notifications };
+    });
+  };
+
+  const registerCourierLocal = (payload: { name: string; phone: string; vehicle: 'دراجة'|'سيارة'|'مشياً'; idNumber: string }) => {
+    setState((s) => {
+      const courier: CourierProfile = {
+        ...s.courier,
+        name: payload.name,
+        phone: payload.phone,
+        vehicle: payload.vehicle,
+        idNumber: payload.idNumber,
+        kycStatus: 'submitted',
+        isAvailable: false,
+        isOnDelivery: false,
+      };
+      const couriers = s.couriers.map(c => c.id === courier.id ? courier : c);
+      return {
+        ...s,
+        courier,
+        couriers,
+        role: 'courier',
+        hasEntered: true,
+        notifications: [{ id: uid('n'), message: `تم استلام طلب تسجيل السائق ${payload.name} وهو بانتظار المراجعة.`, at: nowIso(), read: false }, ...s.notifications].slice(0,30),
+      };
+    });
+  };
+
   const value: AppContextValue = {
     ...state,
     categories,
@@ -422,6 +517,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     activeOrderForCustomer,
     activeOrderForCourier,
     markNotificationsRead,
+    enterAsGuest,
+    unlockAdmin,
+    lockAdmin,
+    registerStore,
+    reviewStore,
+    registerCourierLocal,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

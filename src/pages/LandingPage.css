@@ -1,0 +1,43 @@
+.landing { min-height: 100vh; background: var(--paper); position: relative; }
+.landing-bg {
+  position: absolute; inset: 0; height: 420px;
+  background: radial-gradient(ellipse 70% 60% at 50% 0%, #dff1ee 0%, transparent 70%), linear-gradient(180deg, #eef7f5 0%, var(--paper) 100%);
+  pointer-events: none;
+}
+.landing-shell { position: relative; width: min(980px, calc(100% - 32px)); margin: 0 auto; padding: 20px 0 32px; min-height: 100vh; display: flex; flex-direction: column; }
+.landing-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0 24px; }
+.landing-brand { display: inline-flex; align-items: center; gap: 10px; }
+.landing-admin-link { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-faint); padding: 8px 10px; border-radius: 8px; }
+.landing-admin-link:hover { color: var(--ink-muted); background: rgba(0,0,0,0.03); }
+.landing-main { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.landing-hero { text-align: center; max-width: 680px; padding: 24px 0 28px; }
+.landing-title { font-size: clamp(30px, 5vw, 52px); line-height: 1.2; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; margin: 10px 0 16px; }
+.landing-sub { font-size: 17px; line-height: 1.9; color: var(--ink-muted); }
+
+.landing-cards { width: min(640px, 100%); display: flex; flex-direction: column; gap: 14px; }
+.landing-card { padding: 20px; display: flex; align-items: center; gap: 16px; text-align: right; width: 100%; border: 1px solid var(--line); transition: all var(--transition); }
+.landing-card:hover { border-color: #bfdad5; transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+.landing-card-icon { width: 56px; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.landing-card-body { flex: 1; min-width: 0; }
+.landing-card-body h2 { font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+.landing-card-body p { font-size: 13px; color: var(--ink-muted); line-height: 1.75; }
+.landing-card-arrow { color: var(--ink-faint); flex-shrink: 0; }
+
+.landing-divider { display: flex; align-items: center; gap: 14px; margin: 4px 0; color: var(--ink-faint); font-size: 13px; }
+.landing-divider::before, .landing-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.landing-guest-btn { padding: 16px 20px; font-size: 16px; }
+.landing-note { text-align: center; font-size: 12px; color: var(--ink-faint); margin-top: -4px; }
+
+.landing-form { width: min(760px, 100%); padding: 24px; }
+.landing-form-narrow { width: min(520px, 100%); }
+.landing-form-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 20px; flex-wrap: wrap; }
+.landing-plan-note { margin-top: 16px; padding: 14px 16px; background: #f6fbfa; border: 1px solid #d7ebe8; border-radius: 10px; font-size: 13px; color: var(--ink-muted); line-height: 1.8; display: flex; gap: 10px; align-items: flex-start; }
+.plan-pill { background: var(--brand); color: #fff; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; flex-shrink: 0; }
+.landing-footer { padding-top: 28px; display: flex; justify-content: space-between; gap: 16px; font-size: 12px; color: var(--ink-faint); }
+@media (max-width: 640px) {
+  .landing-form { padding: 18px; }
+  .landing-card { padding: 16px; }
+  .landing-card-icon { width: 48px; height: 48px; }
+  .landing-hero { padding: 10px 0 20px; }
+  .landing-sub { font-size: 15px; }
+}

@@ -25,6 +25,17 @@ export function StorePage() {
       </div>
     );
   }
+  if (store.status !== 'active') {
+    return (
+      <div className="container" style={{ padding: '48px 0' }}>
+        <div className="empty">
+          <h3>هذا المتجر قيد المراجعة</h3>
+          <p>سيظهر المتجر للزبائن بعد موافقة الإدارة وتفعيل الاشتراك.</p>
+          <Link to="/" className="btn btn-primary" style={{ marginTop: 16 }}>العودة للرئيسية</Link>
+        </div>
+      </div>
+    );
+  }
 
   const dist = distanceKm(user.location, store.location);
 

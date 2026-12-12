@@ -17,6 +17,9 @@ export interface Location {
   lng: number;
 }
 
+export type StoreStatus = 'pending_review' | 'active' | 'suspended' | 'rejected';
+export type StorePlan = 'monthly' | 'commission';
+
 export interface Store {
   id: string;
   name: string;
@@ -29,6 +32,14 @@ export interface Store {
   verified: boolean;
   rating: number;
   ordersCount: number;
+  status: StoreStatus;
+  plan: StorePlan;
+  monthlyFee: number; // SAR
+  commissionRate: number; // percent, applied after trial
+  subscriptionStartedAt?: string;
+  commissionStartsAt?: string;
+  ownerName?: string;
+  ownerPhone?: string;
 }
 
 export type MediaType = 'image' | 'video';

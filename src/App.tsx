@@ -7,20 +7,36 @@ import { OrdersPage } from './pages/OrdersPage';
 import { VendorPage } from './pages/VendorPage';
 import { CourierPage } from './pages/CourierPage';
 import { AdminPage } from './pages/AdminPage';
+import { LandingPage } from './pages/LandingPage';
 import { ToastHost } from './components/Toast';
+import { useApp } from './lib/store';
+
+function RequireEntry({ children }: { children: JSX.Element }) {
+  const { hasEntered } = useApp();
+  if (!hasEntered) return <Navigate to="/welcome" replace />;
+  return children;
+}
+
+function RequireAdmin({ children }: { children: JSX.Element }) {
+  const { adminUnlocked } = useApp();
+  if (!adminUnlocked) return <Navigate to="/welcome" replace />;
+  return children;
+}
 
 export default function App() {
+  const { hasEntered } = useApp();
   return (
     <>
       <Routes>
-        <Route element={<Layout />}>
+        <Route path="/welcome" element={hasEntered ? <Navigate to="/" replace /> : <LandingPage />} />
+        <Route element={<RequireEntry><Layout /></RequireEntry>}>
           <Route path="/" element={<FeedPage />} />
           <Route path="/store/:id" element={<StorePage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/vendor" element={<VendorPage />} />
           <Route path="/courier" element={<CourierPage />} />
-          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

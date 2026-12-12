@@ -18,6 +18,9 @@ export const stores: Store[] = [
     cover: 'https://images.unsplash.com/photo-1615634260167-c8cdede054de?w=1200&h=600&fit=crop&auto=format',
     location: { id: 'ls1', label: 'المتجر', address: 'حي العليا، الرياض', lat: 24.7136, lng: 46.6753 },
     verified: true, rating: 4.8, ordersCount: 1240,
+    status: 'active', plan: 'commission', monthlyFee: 199, commissionRate: 5,
+    subscriptionStartedAt: '2026-01-01T00:00:00.000Z', commissionStartsAt: '2026-02-01T00:00:00.000Z',
+    ownerName: 'عبدالله العود', ownerPhone: '05xxxxxxxx',
   },
   {
     id: 's2', name: 'بيتزا نابولي', slug: 'napoli-pizza', categoryId: 'restaurant',
@@ -26,6 +29,9 @@ export const stores: Store[] = [
     cover: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=1200&h=600&fit=crop&auto=format',
     location: { id: 'ls2', label: 'المطعم', address: 'حي النخيل، الرياض', lat: 24.7738, lng: 46.7380 },
     verified: true, rating: 4.6, ordersCount: 3420,
+    status: 'active', plan: 'commission', monthlyFee: 199, commissionRate: 5,
+    subscriptionStartedAt: '2026-01-01T00:00:00.000Z', commissionStartsAt: '2026-02-01T00:00:00.000Z',
+    ownerName: 'محمد نابولي', ownerPhone: '05xxxxxxxx',
   },
   {
     id: 's3', name: 'أناقة ستايل', slug: 'anaqa-style', categoryId: 'fashion',
@@ -34,6 +40,9 @@ export const stores: Store[] = [
     cover: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=1200&h=600&fit=crop&auto=format',
     location: { id: 'ls3', label: 'المتجر', address: 'حي السليمانية، الرياض', lat: 24.7020, lng: 46.7010 },
     verified: true, rating: 4.5, ordersCount: 860,
+    status: 'active', plan: 'monthly', monthlyFee: 199, commissionRate: 5,
+    subscriptionStartedAt: '2026-05-20T00:00:00.000Z', commissionStartsAt: '2026-06-20T00:00:00.000Z',
+    ownerName: 'سارة أناقة', ownerPhone: '05xxxxxxxx',
   },
   {
     id: 's4', name: 'قهوة مزاج', slug: 'mazaj-cafe', categoryId: 'cafe',
@@ -42,6 +51,9 @@ export const stores: Store[] = [
     cover: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=1200&h=600&fit=crop&auto=format',
     location: { id: 'ls4', label: 'الكافيه', address: 'حي الياسمين، الرياض', lat: 24.8210, lng: 46.6450 },
     verified: false, rating: 4.7, ordersCount: 2100,
+    status: 'pending_review', plan: 'monthly', monthlyFee: 199, commissionRate: 5,
+    subscriptionStartedAt: undefined, commissionStartsAt: undefined,
+    ownerName: 'فهد مزاج', ownerPhone: '05xxxxxxxx',
   },
   {
     id: 's5', name: 'مارت السريع', slug: 'quick-mart', categoryId: 'mini-market',
@@ -50,6 +62,9 @@ export const stores: Store[] = [
     cover: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=1200&h=600&fit=crop&auto=format',
     location: { id: 'ls5', label: 'الماركت', address: 'حي الملز، الرياض', lat: 24.6640, lng: 46.7260 },
     verified: true, rating: 4.3, ordersCount: 5600,
+    status: 'active', plan: 'commission', monthlyFee: 199, commissionRate: 5,
+    subscriptionStartedAt: '2025-12-01T00:00:00.000Z', commissionStartsAt: '2026-01-01T00:00:00.000Z',
+    ownerName: 'عمر السريع', ownerPhone: '05xxxxxxxx',
   },
   {
     id: 's6', name: 'لمسة جمال', slug: 'lamsat-jamal', categoryId: 'beauty',
@@ -58,6 +73,9 @@ export const stores: Store[] = [
     cover: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=1200&h=600&fit=crop&auto=format',
     location: { id: 'ls6', label: 'المتجر', address: 'حي الربيع، الرياض', lat: 24.7900, lng: 46.6600 },
     verified: true, rating: 4.9, ordersCount: 980,
+    status: 'active', plan: 'monthly', monthlyFee: 199, commissionRate: 5,
+    subscriptionStartedAt: '2026-05-25T00:00:00.000Z', commissionStartsAt: '2026-06-25T00:00:00.000Z',
+    ownerName: 'لمى جمال', ownerPhone: '05xxxxxxxx',
   },
 ];
 

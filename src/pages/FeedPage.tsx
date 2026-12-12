@@ -35,8 +35,11 @@ export function FeedPage() {
       }
       return true;
     });
-    return rankProducts(filtered, sort, { userLocation: user.location, storeLocations });
-  }, [products, category, q, sort, user.location, storeLocations]);
+    // Only show products from active stores in the public feed.
+    const activeStoreIds = new Set(stores.filter(s => s.status === 'active').map(s => s.id));
+    const visibleProducts = filtered.filter(p => activeStoreIds.has(p.storeId));
+    return rankProducts(visibleProducts, sort, { userLocation: user.location, storeLocations });
+  }, [products, stores, category, q, sort, user.location, storeLocations]);
 
   const handleAdd = (productId: string, title: string) => {
     addToCart(productId, 1);

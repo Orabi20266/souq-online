@@ -1,19 +1,20 @@
 import { useMemo, useState } from 'react';
-import { Shield, Users, Store, Package, BadgeCheck, XCircle, CheckCircle2, Clock, ShoppingBag, Truck, AlertTriangle } from 'lucide-react';
+import { Shield, Store, BadgeCheck, XCircle, CheckCircle2, Clock, ShoppingBag, Truck, AlertTriangle, Lock } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { formatPrice, formatRelativeTime, orderStatusMeta } from '../lib/format';
 import { toast } from '../components/Toast';
 import './AdminPage.css';
 
 export function AdminPage() {
-  const { orders, stores, products, couriers, reviewCourierKyc } = useApp();
-  const [tab, setTab] = useState<'kyc' | 'orders' | 'stores'>('kyc');
+  const { orders, stores, products, couriers, reviewCourierKyc, reviewStore } = useApp();
+  const [tab, setTab] = useState<'kyc' | 'orders' | 'stores'>('stores');
 
   const stats = useMemo(() => {
     const gmv = orders.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + o.total, 0);
     const activeOrders = orders.filter((o) => !['delivered', 'cancelled'].includes(o.status)).length;
     const pendingKyc = couriers.filter((c) => c.kycStatus === 'submitted' || c.kycStatus === 'under_review').length;
-    return { gmv, orders: orders.length, activeOrders, stores: stores.length, products: products.length, pendingKyc };
+    const pendingStores = stores.filter((s) => s.status === 'pending_review').length;
+    return { gmv, orders: orders.length, activeOrders, stores: stores.length, products: products.length, pendingKyc, pendingStores };
   }, [orders, stores, products, couriers]);
 
   return (
@@ -27,14 +28,14 @@ export function AdminPage() {
       <div className="admin-stats">
         <div className="stat-card card"><span className="stat-icon tone-brand"><ShoppingBag size={20} /></span><div><div className="stat-value">{stats.orders}</div><div className="stat-label">إجمالي الطلبات</div></div></div>
         <div className="stat-card card"><span className="stat-icon tone-green"><TrendingUpIcon /></span><div><div className="stat-value">{formatPrice(stats.gmv)}</div><div className="stat-label">إجمالي المبيعات (GMV)</div></div></div>
-        <div className="stat-card card"><span className="stat-icon tone-gold"><Clock size={20} /></span><div><div className="stat-value">{stats.activeOrders}</div><div className="stat-label">طلبات نشطة</div></div></div>
+        <div className="stat-card card"><span className="stat-icon tone-gold"><Store size={20} /></span><div><div className="stat-value">{stats.pendingStores}</div><div className="stat-label">متاجر بانتظار الموافقة</div></div></div>
         <div className="stat-card card"><span className="stat-icon tone-pink"><Truck size={20} /></span><div><div className="stat-value">{stats.pendingKyc}</div><div className="stat-label">طلبات KYC معلقة</div></div></div>
       </div>
 
       <div className="vendor-tabs">
+        <button className={`orders-tab ${tab === 'stores' ? 'active' : ''}`} onClick={() => setTab('stores')}>طلبات المتاجر {stats.pendingStores > 0 && <span className="tab-count">{stats.pendingStores}</span>}</button>
         <button className={`orders-tab ${tab === 'kyc' ? 'active' : ''}`} onClick={() => setTab('kyc')}>التحقق من السائقين (KYC) {stats.pendingKyc > 0 && <span className="tab-count">{stats.pendingKyc}</span>}</button>
         <button className={`orders-tab ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>الطلبات</button>
-        <button className={`orders-tab ${tab === 'stores' ? 'active' : ''}`} onClick={() => setTab('stores')}>المتاجر</button>
       </div>
 
       {tab === 'kyc' && (
@@ -114,6 +115,7 @@ export function AdminPage() {
           {stores.map((s) => {
             const storeProducts = products.filter((p) => p.storeId === s.id).length;
             const storeOrders = orders.filter((o) => o.storeId === s.id).length;
+            const status = storeStatusMeta(s.status);
             return (
               <div key={s.id} className="card admin-store-card">
                 <div className="admin-store-top">
@@ -124,14 +126,29 @@ export function AdminPage() {
                       {s.verified && <BadgeCheck size={15} className="verified-icon" />}
                     </div>
                     <p className="admin-store-meta">{s.location.address}</p>
+                    <p className="admin-store-meta">المالك: {s.ownerName || '—'} {s.ownerPhone ? `· ${s.ownerPhone}` : ''}</p>
                   </div>
-                  <span className="status-pill" style={{marginRight:'auto', background:'#dcfce7', color:'#15803d'}}><span className="status-dot" />نشط</span>
+                  <span className="status-pill" style={{marginRight:'auto', background:status.bg, color:status.color}}><span className="status-dot" />{status.label}</span>
+                </div>
+                <div className="admin-store-plan">
+                  <span><strong>الخطة:</strong> {s.plan === 'monthly' ? `اشتراك شهري ${s.monthlyFee} ر.س` : `نسبة ${s.commissionRate}%`}</span>
+                  <span className="soft">بعد أول شهر يتحول إلى {s.commissionRate}% لكل طلب</span>
                 </div>
                 <div className="admin-store-stats">
                   <div><span className="admin-store-stat-v">{storeProducts}</span><span className="admin-store-stat-l">منتج</span></div>
                   <div><span className="admin-store-stat-v">{storeOrders}</span><span className="admin-store-stat-l">طلب</span></div>
                   <div><span className="admin-store-stat-v">{s.rating}</span><span className="admin-store-stat-l">تقييم</span></div>
                 </div>
+                {s.status === 'pending_review' && (
+                  <div className="kyc-review-actions" style={{marginTop:14}}>
+                    <button className="btn btn-primary btn-sm" onClick={() => { reviewStore(s.id, 'approved'); toast(`تم قبول متجر ${s.name}`,'success'); }}>
+                      <CheckCircle2 size={15} /> قبول المتجر
+                    </button>
+                    <button className="btn btn-outline btn-sm" onClick={() => { reviewStore(s.id, 'rejected'); toast(`تم رفض متجر ${s.name}`); }}>
+                      <XCircle size={15} /> رفض
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -139,6 +156,16 @@ export function AdminPage() {
       )}
     </div>
   );
+}
+
+function storeStatusMeta(status: string) {
+  const map: Record<string, { label: string; bg: string; color: string }> = {
+    pending_review: { label: 'بانتظار الموافقة', bg: '#fef3c7', color: '#b45309' },
+    active: { label: 'نشط', bg: '#dcfce7', color: '#15803d' },
+    suspended: { label: 'موقوف', bg: '#fee2e2', color: '#b91c1c' },
+    rejected: { label: 'مرفوض', bg: '#fee2e2', color: '#b91c1c' },
+  };
+  return map[status] || map.pending_review;
 }
 
 function KycStatusPill({ status }: { status: string }) {

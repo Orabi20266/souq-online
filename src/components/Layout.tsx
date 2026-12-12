@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  ShoppingBag, Store, Truck, Shield, Home, ShoppingCart, Package, Bell, MapPin, ChevronDown,
+  ShoppingBag, Store, Truck, Shield, Home, ShoppingCart, Package, Bell, MapPin, LogOut,
 } from 'lucide-react';
 import { useApp } from '../lib/store';
 import type { Role } from '../lib/types';
@@ -8,42 +8,32 @@ import { useState } from 'react';
 import './Layout.css';
 
 const roleLabels: Record<Role, string> = {
-  customer: 'مشتري',
+  customer: 'زائر',
   vendor: 'تاجر',
   courier: 'سائق توصيل',
   admin: 'مدير المنصة',
 };
 
-const roleIcons: Record<Role, typeof Home> = {
-  customer: ShoppingBag,
-  vendor: Store,
-  courier: Truck,
-  admin: Shield,
-};
-
 export function Layout() {
-  const { role, setRole, cartCount, user, notifications, markNotificationsRead, activeOrderForCustomer, activeOrderForCourier } = useApp();
+  const { role, cartCount, user, notifications, markNotificationsRead, activeOrderForCustomer, activeOrderForCourier, adminUnlocked, lockAdmin } = useApp();
   const [showNotifs, setShowNotifs] = useState(false);
-  const [showRoleMenu, setShowRoleMenu] = useState(false);
   const location = useLocation();
   const unread = notifications.filter((n) => !n.read).length;
 
   const navItems = [
     { to: '/', label: 'الرئيسية', icon: Home, roles: ['customer', 'vendor', 'courier', 'admin'] as Role[] },
-    { to: '/cart', label: 'السلة', icon: ShoppingCart, roles: ['customer'] as Role[], badge: cartCount },
-    { to: '/orders', label: 'طلباتي', icon: Package, roles: ['customer'] as Role[], dot: !!activeOrderForCustomer },
-    { to: '/vendor', label: 'لوحة المتجر', icon: Store, roles: ['vendor'] as Role[] },
-    { to: '/courier', label: 'التوصيل', icon: Truck, roles: ['courier'] as Role[], dot: !!activeOrderForCourier },
-    { to: '/admin', label: 'الإدارة', icon: Shield, roles: ['admin'] as Role[] },
-  ].filter((n) => n.roles.includes(role));
-
-  const RoleIcon = roleIcons[role];
+    { to: '/cart', label: 'السلة', icon: ShoppingCart, roles: ['customer', 'vendor', 'courier', 'admin'] as Role[], badge: cartCount },
+    { to: '/orders', label: 'طلباتي', icon: Package, roles: ['customer', 'vendor', 'courier', 'admin'] as Role[], dot: !!activeOrderForCustomer },
+    { to: '/vendor', label: 'لوحة المتجر', icon: Store, roles: ['vendor', 'admin'] as Role[] },
+    { to: '/courier', label: 'التوصيل', icon: Truck, roles: ['courier', 'admin'] as Role[], dot: !!activeOrderForCourier },
+    { to: '/admin', label: 'الإدارة', icon: Shield, roles: ['admin'] as Role[], adminOnly: true },
+  ].filter((n) => n.roles.includes(role) && (!('adminOnly' in n && n.adminOnly) || adminUnlocked));
 
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar-inner container">
-          <NavLink to="/" className="brand" onClick={() => setShowRoleMenu(false)}>
+          <NavLink to="/" className="brand">
             <span className="brand-mark">
               <ShoppingBag size={20} strokeWidth={2.2} />
             </span>
@@ -79,7 +69,7 @@ export function Layout() {
               <button
                 className="icon-btn"
                 aria-label="الإشعارات"
-                onClick={() => { setShowNotifs((v) => !v); if (!showNotifs) markNotificationsRead(); setShowRoleMenu(false); }}
+                onClick={() => { setShowNotifs((v) => !v); if (!showNotifs) markNotificationsRead(); }}
               >
                 <Bell size={20} />
                 {unread > 0 && <span className="notif-count">{unread}</span>}
@@ -104,35 +94,16 @@ export function Layout() {
             </div>
 
             <div className="role-switch-wrap">
-              <button className="role-switch" onClick={() => { setShowRoleMenu((v) => !v); setShowNotifs(false); }}>
-                <span className="role-switch-icon"><RoleIcon size={16} /></span>
+              <div className="role-switch" style={{cursor:'default'}}>
+                <span className="role-switch-icon"><ShoppingBag size={16} /></span>
                 <span className="role-switch-label">{roleLabels[role]}</span>
-                <ChevronDown size={14} className="soft" />
-              </button>
-              {showRoleMenu && (
-                <div className="role-menu card">
-                  <div className="role-menu-head">عرض التطبيق كـ</div>
-                  {(Object.keys(roleLabels) as Role[]).map((r) => {
-                    const Icon = roleIcons[r];
-                    return (
-                      <button
-                        key={r}
-                        className={`role-menu-item ${role === r ? 'active' : ''}`}
-                        onClick={() => {
-                          setRole(r);
-                          setShowRoleMenu(false);
-                        }}
-                      >
-                        <Icon size={16} />
-                        <span>{roleLabels[r]}</span>
-                        {role === r && <span className="role-menu-check">✓</span>}
-                      </button>
-                    );
-                  })}
-                  <div className="role-menu-note">للعرض التجريبي: بدّل الدور لاستكشاف تجربة كل مستخدم.</div>
-                </div>
-              )}
+              </div>
             </div>
+            {adminUnlocked && (
+              <button className="icon-btn" title="قفل الإدارة" aria-label="قفل الإدارة" onClick={lockAdmin}>
+                <LogOut size={18} />
+              </button>
+            )}
           </div>
         </div>
       </header>
