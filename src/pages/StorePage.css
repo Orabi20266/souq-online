@@ -1,0 +1,47 @@
+.store-cover { position: relative; height: 220px; background: #d8e4e1; overflow: hidden; }
+.store-cover-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.store-cover-overlay { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.35)); }
+.store-cover-inner { position: absolute; inset: 0; display: flex; align-items: flex-start; padding-top: 20px; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.92); color: var(--ink);
+  padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+}
+.back-link:hover { background: #fff; }
+
+.store-header {
+  margin-top: -36px;
+  position: relative;
+  padding: 22px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.store-header-main { display: flex; gap: 18px; align-items: flex-start; }
+.store-logo {
+  width: 84px; height: 84px; border-radius: 20px; object-fit: cover;
+  border: 4px solid #fff; box-shadow: var(--shadow); background: #eee; flex-shrink: 0;
+  margin-top: -44px;
+}
+.store-name-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.store-name { font-size: 28px; font-weight: 700; color: var(--ink); }
+.verified-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 5px 10px; border-radius: 999px; }
+.store-desc { font-size: 14px; color: var(--ink-muted); line-height: 1.75; margin-bottom: 10px; max-width: 640px; }
+.store-meta-row { display: flex; flex-wrap: wrap; gap: 14px; }
+.store-meta { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-muted); }
+.store-meta .star { color: #e8a620; fill: #e8a620; }
+.store-header-side { display: flex; gap: 16px; }
+.store-stat { text-align: center; padding: 10px 18px; background: var(--paper-warm); border-radius: 12px; min-width: 80px; }
+.store-stat-value { display: block; font-size: 24px; font-weight: 700; color: var(--ink); }
+.store-stat-label { font-size: 12px; color: var(--ink-muted); }
+
+.store-products-section { padding: 28px 0 24px; }
+
+@media (max-width: 700px) {
+  .store-cover { height: 170px; }
+  .store-header-main { flex-direction: column; gap: 10px; }
+  .store-logo { margin-top: -52px; width: 76px; height: 76px; }
+  .store-name { font-size: 24px; }
+}
