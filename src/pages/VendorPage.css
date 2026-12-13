@@ -46,3 +46,10 @@
 @media (max-width: 1000px) { .vendor-stats { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } .field-full { grid-column: span 1; } }
 @media (max-width: 560px) { .vendor-stats { grid-template-columns: 1fr; } .stat-card { padding: 14px; } }
+
+.vendor-notice { display: flex; align-items: flex-start; gap: 8px; margin: 16px 16px 0; padding: 11px 13px; border-radius: 10px; background: #f6fbfa; border: 1px solid #d7ebe8; font-size: 12.5px; line-height: 1.75; color: var(--ink-muted); }
+.vendor-notice svg { color: var(--brand); flex-shrink: 0; margin-top: 2px; }
+.pin-badge { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 11.5px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: #f3f4f6; color: var(--ink-muted); }
+.pin-badge.pinned { background: #dcfce7; color: #15803d; }
+.pin-badge.soon { background: #fef3c7; color: #b45309; }
+.row-action.active { color: var(--brand); border-color: #bfdad5; background: #f2faf8; }

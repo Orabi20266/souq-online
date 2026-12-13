@@ -149,7 +149,7 @@ export const products: Product[] = [
     description: 'رائحة نظيفة هادئة للاستخدام اليومي. 50 مل.',
     price: 150, currency: 'SAR',
     mediaUrl: 'https://images.unsplash.com/photo-1541643600914-78b084683601?w=900&h=1200&fit=crop&auto=format',
-    mediaType: 'image', stock: 35, likesCount: 520, ordersCount: 260, viewsCount: 3900, createdAt: daysAgo(10),
+    mediaType: 'image', stock: 35, likesCount: 520, ordersCount: 260, viewsCount: 3900, createdAt: daysAgo(10), pinned: true,
   },
   {
     id: 'p9', storeId: 's3', categoryId: 'fashion',

@@ -1,3 +1,4 @@
+import { isProductVisible } from '../lib/expiry';
 import { useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { MapPin, BadgeCheck, Star, ArrowRight, Package } from 'lucide-react';
@@ -13,7 +14,7 @@ export function StorePage() {
   const { stores, products, addToCart, user } = useApp();
   const store = stores.find((s) => s.id === id);
 
-  const storeProducts = useMemo(() => products.filter((p) => p.storeId === id), [products, id]);
+  const storeProducts = useMemo(() => products.filter((p) => p.storeId === id && isProductVisible(p)), [products, id]);
   if (!store) {
     return (
       <div className="container" style={{ padding: '48px 0' }}>

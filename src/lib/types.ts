@@ -61,6 +61,8 @@ export interface Product {
   ordersCount: number;
   viewsCount: number;
   createdAt: string; // ISO
+  /** منشور مثبّت من المتجر: لا تنتهي مدته ولا يُحذف بعد ٧ أيام. */
+  pinned?: boolean;
   tags?: string[];
 }
 

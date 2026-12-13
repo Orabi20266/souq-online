@@ -4,6 +4,7 @@ import { Store, Truck, ShoppingBag, Shield, ArrowLeft, BadgeCheck } from 'lucide
 import { useApp } from '../lib/store';
 import { supabase, supabaseConfigured } from '../lib/supabase';
 import { toast } from '../components/Toast';
+import { useAttemptLockout } from '../lib/lockout';
 import type { CategoryId } from '../lib/types';
 import './LandingPage.css';
 
@@ -13,6 +14,9 @@ export function LandingPage() {
   const [mode, setMode] = useState<'choose' | 'store' | 'courier' | 'admin'>('choose');
   const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState('');
+  const storeLock = useAttemptLockout('store-register');
+  const courierLock = useAttemptLockout('courier-register');
+  const adminLock = useAttemptLockout('admin-pin');
   const [storeForm, setStoreForm] = useState({
     storeName: '', ownerName: '', phone: '', address: '', categoryId: 'restaurant' as CategoryId, password: '',
   });
@@ -22,27 +26,36 @@ export function LandingPage() {
 
   const goGuest = () => { enterAsGuest(); nav('/', { replace: true }); };
 
+  const pad = (n: number) => n.toLocaleString('ar-SA');
+
+  const failWithLock = (lock: ReturnType<typeof useAttemptLockout>, message: string) => {
+    const seconds = lock.registerFailure();
+    toast(`${message} — لا يمكن المحاولة مرة أخرى إلا بعد ${pad(seconds)} ثانية.`, 'error');
+  };
+
   const submitStore = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!storeForm.storeName || !storeForm.ownerName || !storeForm.phone) { toast('أكمل بيانات المتجر', 'error'); return; }
+    if (storeLock.locked) { toast(`بيانات غير صحيحة. حاول بعد ${pad(storeLock.remainingSeconds)} ثانية.`, 'error'); return; }
+    if (!storeForm.storeName.trim() || !storeForm.ownerName.trim() || !storeForm.phone.trim()) {
+      failWithLock(storeLock, 'أكمل بيانات المتجر');
+      return;
+    }
+    if (!/^[0-9+\s-]{9,15}$/.test(storeForm.phone.trim())) {
+      failWithLock(storeLock, 'رقم الجوال غير صحيح');
+      return;
+    }
+    if (storeForm.password && storeForm.password.length < 6) {
+      failWithLock(storeLock, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+      return;
+    }
     setBusy(true);
     try {
-      // Always register locally so the demo works; also sync to Supabase when configured.
-      registerStore({
-        storeName: storeForm.storeName,
-        ownerName: storeForm.ownerName,
-        phone: storeForm.phone,
-        address: storeForm.address || 'الرياض',
-        categoryId: storeForm.categoryId,
-        plan: 'monthly',
-      });
       if (supabaseConfigured && supabase) {
-        // best-effort auth + insert; failure does not block demo
         const email = `${storeForm.phone.replace(/\D/g,'') || Date.now()}@souq-online.local`;
-        const { data: auth } = await supabase.auth.signUp({ email, password: storeForm.password || 'Souq@12345', options: { data: { role: 'vendor', name: storeForm.ownerName, phone: storeForm.phone } } });
-        const ownerId = auth.user?.id;
+        const { data: auth, error } = await supabase.auth.signUp({ email, password: storeForm.password || 'Souq@12345', options: { data: { role: 'vendor', name: storeForm.ownerName, phone: storeForm.phone } } });
+        if (error) throw error;
         await supabase.from('stores').insert({
-          owner_id: ownerId || null,
+          owner_id: auth.user?.id || null,
           name: storeForm.storeName,
           category: storeForm.categoryId,
           description: 'متجر جديد بانتظار موافقة الإدارة.',
@@ -53,23 +66,44 @@ export function LandingPage() {
           commission_rate: 5,
         });
       }
+      // Always register locally so the demo works even without Supabase.
+      registerStore({
+        storeName: storeForm.storeName,
+        ownerName: storeForm.ownerName,
+        phone: storeForm.phone,
+        address: storeForm.address || 'الرياض',
+        categoryId: storeForm.categoryId,
+        plan: 'monthly',
+      });
+      storeLock.reset();
       toast('تم إرسال طلب تسجيل المتجر. بانتظار موافقة الإدارة.', 'success');
       nav('/vendor', { replace: true });
     } catch {
-      toast('تم حفظ الطلب محلياً (تعذر الاتصال بـ Supabase).', 'success');
-      nav('/vendor', { replace: true });
+      failWithLock(storeLock, 'تعذر التسجيل بالبيانات المدخلة');
     } finally { setBusy(false); }
   };
 
   const submitCourier = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!courierForm.name || !courierForm.phone || !courierForm.idNumber) { toast('أكمل بيانات السائق والهوية', 'error'); return; }
+    if (courierLock.locked) { toast(`بيانات غير صحيحة. حاول بعد ${pad(courierLock.remainingSeconds)} ثانية.`, 'error'); return; }
+    if (!courierForm.name.trim() || !courierForm.phone.trim() || !courierForm.idNumber.trim()) {
+      failWithLock(courierLock, 'أكمل بيانات السائق والهوية');
+      return;
+    }
+    if (!/^[0-9+\s-]{9,15}$/.test(courierForm.phone.trim())) {
+      failWithLock(courierLock, 'رقم الجوال غير صحيح');
+      return;
+    }
+    if (courierForm.password && courierForm.password.length < 6) {
+      failWithLock(courierLock, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+      return;
+    }
     setBusy(true);
     try {
-      registerCourierLocal({ name: courierForm.name, phone: courierForm.phone, vehicle: courierForm.vehicle as 'دراجة'|'سيارة'|'مشياً', idNumber: courierForm.idNumber });
       if (supabaseConfigured && supabase) {
         const email = `${courierForm.phone.replace(/\D/g,'') || Date.now()}@courier.souq-online.local`;
-        const { data: auth } = await supabase.auth.signUp({ email, password: courierForm.password || 'Souq@12345', options: { data: { role: 'courier', name: courierForm.name, phone: courierForm.phone } } });
+        const { data: auth, error } = await supabase.auth.signUp({ email, password: courierForm.password || 'Souq@12345', options: { data: { role: 'courier', name: courierForm.name, phone: courierForm.phone } } });
+        if (error) throw error;
         await supabase.from('couriers').insert({
           user_id: auth.user?.id || null,
           full_name: courierForm.name,
@@ -79,18 +113,26 @@ export function LandingPage() {
           kyc_status: 'submitted',
         });
       }
+      registerCourierLocal({ name: courierForm.name, phone: courierForm.phone, vehicle: courierForm.vehicle as 'دراجة'|'سيارة'|'مشياً', idNumber: courierForm.idNumber });
+      courierLock.reset();
       toast('تم استلام طلب تسجيل السائق. بانتظار مراجعة الإدارة.', 'success');
       nav('/courier', { replace: true });
     } catch {
-      toast('تم الحفظ محلياً. بانتظار مراجعة الإدارة.', 'success');
-      nav('/courier', { replace: true });
+      failWithLock(courierLock, 'تعذر التسجيل بالبيانات المدخلة');
     } finally { setBusy(false); }
   };
 
   const submitAdmin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (unlockAdmin(pin)) { toast('تم فتح لوحة الإدارة على هذا الجهاز', 'success'); nav('/admin', { replace: true }); }
-    else toast('رمز الإدارة غير صحيح', 'error');
+    if (adminLock.locked) { toast(`رمز غير صحيح. حاول بعد ${pad(adminLock.remainingSeconds)} ثانية.`, 'error'); return; }
+    if (!pin.trim()) { failWithLock(adminLock, 'أدخل رمز الإدارة'); return; }
+    if (unlockAdmin(pin)) {
+      adminLock.reset();
+      toast('تم فتح لوحة الإدارة على هذا الجهاز', 'success');
+      nav('/admin', { replace: true });
+    } else {
+      failWithLock(adminLock, 'رمز الإدارة غير صحيح');
+    }
   };
 
   return (
@@ -170,9 +212,12 @@ export function LandingPage() {
                 <span>شهري 199 ر.س للبداية → بعدها 5% عمولة على كل طلب. يتم التفعيل بعد موافقة الإدارة.</span>
               </div>
               <div className="form-actions">
-                <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'جارٍ الإرسال...' : 'إرسال طلب التسجيل'}</button>
+                <button className="btn btn-primary" type="submit" disabled={busy || storeLock.locked}>
+                  {storeLock.locked ? `محظور مؤقتاً — ${pad(storeLock.remainingSeconds)} ث` : busy ? 'جارٍ الإرسال...' : 'إرسال طلب التسجيل'}
+                </button>
                 <button type="button" className="btn btn-outline" onClick={goGuest}>المتابعة كزبون بدلاً من ذلك</button>
               </div>
+              {storeLock.locked && <p className="lockout-note">بيانات خاطئة. التسجيل معطّل مؤقتاً — أعد المحاولة بعد {pad(storeLock.remainingSeconds)} ثانية.</p>}
               {!supabaseConfigured && <p className="field-hint">وضع تجريبي: Supabase غير مضبوط، سيتم حفظ الطلب محلياً. اضبط <code>VITE_SUPABASE_URL</code> و<code>VITE_SUPABASE_ANON_KEY</code> للربط الحقيقي.</p>}
             </form>
           )}
@@ -199,9 +244,12 @@ export function LandingPage() {
                 <label className="field"><span className="field-label">كلمة مرور (لحساب Supabase إن وُجد)</span><input className="input" type="password" value={courierForm.password} onChange={e=>setCourierForm({...courierForm,password:e.target.value})} placeholder="اختياري في الوضع التجريبي" /></label>
               </div>
               <div className="form-actions">
-                <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'جارٍ الإرسال...' : 'تسجيل السائق'}</button>
+                <button className="btn btn-primary" type="submit" disabled={busy || courierLock.locked}>
+                  {courierLock.locked ? `محظور مؤقتاً — ${pad(courierLock.remainingSeconds)} ث` : busy ? 'جارٍ الإرسال...' : 'تسجيل السائق'}
+                </button>
                 <button type="button" className="btn btn-outline" onClick={goGuest}>المتابعة كزبون بدلاً من ذلك</button>
               </div>
+              {courierLock.locked && <p className="lockout-note">بيانات خاطئة. التسجيل معطّل مؤقتاً — أعد المحاولة بعد {pad(courierLock.remainingSeconds)} ثانية.</p>}
               {!supabaseConfigured && <p className="field-hint">وضع تجريبي: Supabase غير مضبوط، سيتم حفظ الطلب محلياً.</p>}
             </form>
           )}
@@ -216,10 +264,13 @@ export function LandingPage() {
                 </div>
                 <button type="button" className="btn btn-outline btn-sm" onClick={() => setMode('choose')}>رجوع</button>
               </div>
-              <label className="field"><span className="field-label">رمز الإدارة</span><input className="input" type="password" value={pin} onChange={e=>setPin(e.target.value)} placeholder="أدخل الرمز" /></label>
+              <label className="field"><span className="field-label">رمز الإدارة</span><input className="input" type="password" value={pin} onChange={e=>setPin(e.target.value)} placeholder="أدخل الرمز" disabled={adminLock.locked} /></label>
               <div className="form-actions">
-                <button className="btn btn-primary" type="submit">دخول</button>
+                <button className="btn btn-primary" type="submit" disabled={adminLock.locked}>
+                  {adminLock.locked ? `محظور مؤقتاً — ${pad(adminLock.remainingSeconds)} ث` : 'دخول'}
+                </button>
               </div>
+              {adminLock.locked && <p className="lockout-note">رمز خاطئ. الدخول معطّل مؤقتاً — أعد المحاولة بعد {pad(adminLock.remainingSeconds)} ثانية.</p>}
               <p className="field-hint">الرمز الافتراضي: <code>2026</code> (يمكن تغييره عبر <code>VITE_ADMIN_PIN</code>).</p>
             </form>
           )}

@@ -13,6 +13,7 @@ import type {
   UserState,
 } from './types';
 import { distanceKm } from './geo';
+import { shouldRemoveProduct } from './expiry';
 
 interface AppState {
   user: UserState;
@@ -62,7 +63,7 @@ interface AppContextValue extends AppState {
   registerCourierLocal: (payload: { name: string; phone: string; vehicle: 'دراجة'|'سيارة'|'مشياً'; idNumber: string }) => void;
 }
 
-const STORAGE_KEY = 'souq-online-state-v1';
+const STORAGE_KEY = 'souq-online-state-v2';
 
 const AppContext = createContext<AppContextValue | null>(null);
 
@@ -82,30 +83,57 @@ function loadInitial(): AppState {
     hasEntered: false,
     adminUnlocked: false,
   };
-  if (typeof window === 'undefined') return base;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return base;
-    const parsed = JSON.parse(raw) as Partial<AppState>;
-    // Merge defensively to tolerate new fields.
-    return {
-      ...base,
-      ...parsed,
-      user: { ...base.user, ...(parsed.user || {}) },
-      courier: { ...base.courier, ...(parsed.courier || {}) },
-      products: parsed.products && parsed.products.length ? (parsed.products as Product[]) : base.products,
-      orders: parsed.orders && parsed.orders.length ? (parsed.orders as Order[]) : base.orders,
-      stores: parsed.stores && parsed.stores.length ? (parsed.stores as Store[]) : base.stores,
-      couriers: parsed.couriers && parsed.couriers.length ? (parsed.couriers as CourierProfile[]) : base.couriers,
-      cart: parsed.cart || [],
-      notifications: parsed.notifications || base.notifications,
-      role: (parsed.role as Role) || base.role,
-      hasEntered: Boolean(parsed.hasEntered),
-      adminUnlocked: Boolean(parsed.adminUnlocked),
-    };
-  } catch {
-    return base;
+  let loaded: AppState = base;
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<AppState>;
+        // Merge defensively to tolerate new fields / old cached state.
+        const storeDefaults: Pick<Store, 'status' | 'plan' | 'monthlyFee' | 'commissionRate'> = {
+          status: 'active',
+          plan: 'monthly',
+          monthlyFee: 199,
+          commissionRate: 5,
+        };
+        const mergedStores = (parsed.stores && parsed.stores.length ? (parsed.stores as Store[]) : base.stores).map((s) => ({
+          ...storeDefaults,
+          ...s,
+        }));
+        const mergedCouriers = (parsed.couriers && parsed.couriers.length ? (parsed.couriers as CourierProfile[]) : base.couriers).map((c) => ({
+          ...base.courier,
+          ...c,
+        }));
+        loaded = {
+          ...base,
+          ...parsed,
+          user: { ...base.user, ...(parsed.user || {}) },
+          courier: { ...base.courier, ...(parsed.courier || {}) },
+          products: parsed.products && parsed.products.length ? (parsed.products as Product[]) : base.products,
+          orders: parsed.orders && parsed.orders.length ? (parsed.orders as Order[]) : base.orders,
+          stores: mergedStores,
+          couriers: mergedCouriers,
+          cart: parsed.cart || [],
+          notifications: parsed.notifications || base.notifications,
+          role: (parsed.role as Role) || base.role,
+          hasEntered: Boolean(parsed.hasEntered),
+          adminUnlocked: Boolean(parsed.adminUnlocked),
+        };
+      }
+    } catch {
+      loaded = base;
+    }
   }
+
+  // منشورات انتهت مدتها (٧ أيام) أو نفدت كميتها تُحذف عند التحميل.
+  const now = Date.now();
+  const products = loaded.products.filter((p) => !shouldRemoveProduct(p, now));
+  const productIds = new Set(products.map((p) => p.id));
+  return {
+    ...loaded,
+    products,
+    cart: loaded.cart.filter((c) => productIds.has(c.productId)),
+  };
 }
 
 function uid(prefix: string) {
@@ -122,6 +150,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }, [state]);
+
+  // فحص دوري: حذف المنشورات التي مرّ عليها ٧ أيام أو نفد مخزونها.
+  useEffect(() => {
+    const prune = () => {
+      const now = Date.now();
+      setState((s) => {
+        const products = s.products.filter((p) => !shouldRemoveProduct(p, now));
+        if (products.length === s.products.length) return s;
+        const ids = new Set(products.map((p) => p.id));
+        return { ...s, products, cart: s.cart.filter((c) => ids.has(c.productId)) };
+      });
+    };
+    prune();
+    const id = window.setInterval(prune, 30_000);
+    const onVisible = () => { if (document.visibilityState === 'visible') prune(); };
+    window.addEventListener('focus', prune);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('focus', prune);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
 
   const pushNotification = (message: string) => {
     setState((s) => ({
@@ -228,11 +279,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       created = order;
       // Increment ordersCount on products (counted at placement in this MVP).
-      const products = s.products.map((p) => {
-        const line = items.find((it) => it.productId === p.id);
-        if (!line) return p;
-        return { ...p, ordersCount: p.ordersCount + line.quantity, stock: Math.max(0, p.stock - line.quantity) };
-      });
+      // المنتج الذي نفدت كميته يُحذف منشوره تلقائياً (إلا إذا كان مثبّتاً).
+      const nowTs = Date.now();
+      const products = s.products
+        .map((p) => {
+          const line = items.find((it) => it.productId === p.id);
+          if (!line) return p;
+          return { ...p, ordersCount: p.ordersCount + line.quantity, stock: Math.max(0, p.stock - line.quantity) };
+        })
+        .filter((p) => !shouldRemoveProduct(p, nowTs));
       const remainingCart = s.cart.filter((c) => c.storeId !== storeId);
       const notifications = [
         { id: uid('n'), message: `تم إنشاء الطلب ${order.number} من ${store.name}.`, at: nowIso(), read: false },

@@ -3,6 +3,7 @@ import { Search, SlidersHorizontal, Sparkles, TrendingUp, Heart, Clock, MapPin }
 import { useApp } from '../lib/store';
 import { rankProducts, type FeedSort } from '../lib/ranking';
 import { ProductCard } from '../components/ProductCard';
+import { isProductVisible } from '../lib/expiry';
 import { toast } from '../components/Toast';
 import type { CategoryId } from '../lib/types';
 import './FeedPage.css';
@@ -37,7 +38,7 @@ export function FeedPage() {
     });
     // Only show products from active stores in the public feed.
     const activeStoreIds = new Set(stores.filter(s => s.status === 'active').map(s => s.id));
-    const visibleProducts = filtered.filter(p => activeStoreIds.has(p.storeId));
+    const visibleProducts = filtered.filter((p) => activeStoreIds.has(p.storeId) && isProductVisible(p));
     return rankProducts(visibleProducts, sort, { userLocation: user.location, storeLocations });
   }, [products, stores, category, q, sort, user.location, storeLocations]);
 

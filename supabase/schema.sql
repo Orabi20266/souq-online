@@ -45,6 +45,8 @@ create table if not exists public.products (
   stock int default 0,
   likes_count int default 0,
   orders_count int default 0,
+  -- المنشور يبقى ٧ أيام ثم يُحذف، إلا إذا ثبّته صاحب المتجر.
+  pinned boolean not null default false,
   created_at timestamptz default now()
 );
 
@@ -103,12 +105,30 @@ alter table public.order_items enable row level security;
 
 -- Public read for storefront
 create policy "public read active stores" on public.stores for select using (status = 'active');
-create policy "public read products" on public.products for select using (true);
+-- يرى الزبون المنشورات النشطة فقط: غير منتهية (٧ أيام) ومتوفر مخزونها.
+create policy "public read active products" on public.products for select using (
+  pinned = true
+  or (stock > 0 and created_at > now() - interval '7 days')
+);
 
 -- Owners manage their own rows (simplified; adapt to your needs)
 create policy "owner insert store" on public.stores for insert with check (auth.uid() = owner_id);
 create policy "owner read own store" on public.stores for select using (auth.uid() = owner_id);
 create policy "owner update own store" on public.stores for update using (auth.uid() = owner_id);
+
+-- أصحاب المتاجر يديرون منشورات متاجرهم (بما فيها التثبيت).
+create policy "owner read own products" on public.products for select using (
+  exists (select 1 from public.stores s where s.id = products.store_id and s.owner_id = auth.uid())
+);
+create policy "owner insert own products" on public.products for insert with check (
+  exists (select 1 from public.stores s where s.id = products.store_id and s.owner_id = auth.uid())
+);
+create policy "owner update own products" on public.products for update using (
+  exists (select 1 from public.stores s where s.id = products.store_id and s.owner_id = auth.uid())
+);
+create policy "owner delete own products" on public.products for delete using (
+  exists (select 1 from public.stores s where s.id = products.store_id and s.owner_id = auth.uid())
+);
 
 create policy "courier insert own" on public.couriers for insert with check (auth.uid() = user_id);
 create policy "courier read own" on public.couriers for select using (auth.uid() = user_id);
@@ -117,3 +137,28 @@ create policy "courier update own" on public.couriers for update using (auth.uid
 create policy "user read own profile" on public.profiles for select using (auth.uid() = id);
 create policy "user upsert own profile" on public.profiles for insert with check (auth.uid() = id);
 create policy "user update own profile" on public.profiles for update using (auth.uid() = id);
+
+-- ============================================================
+-- 7-day post expiry cleanup
+-- Run hourly via pg_cron (or a scheduled edge function).
+-- Deletes posts older than 7 days or sold out, unless pinned.
+-- ============================================================
+create or replace function public.cleanup_expired_products()
+returns integer
+language plpgsql
+security definer
+as $$
+declare
+  removed integer;
+begin
+  delete from public.products
+   where pinned = false
+     and (stock <= 0 or created_at < now() - interval '7 days');
+  get diagnostics removed = row_count;
+  return removed;
+end;
+$$;
+
+-- Enable once (requires the pg_cron extension on Supabase):
+-- create extension if not exists pg_cron;
+-- select cron.schedule('cleanup-expired-products', '0 * * * *', $$select public.cleanup_expired_products()$$);
