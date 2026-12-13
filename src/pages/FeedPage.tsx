@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Search, SlidersHorizontal, Sparkles, TrendingUp, Heart, Clock, MapPin } from 'lucide-react';
+import { Search, SlidersHorizontal, Sparkles, TrendingUp, Heart, Clock, MapPin, Shuffle } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { rankProducts, type FeedSort } from '../lib/ranking';
 import { ProductCard } from '../components/ProductCard';
@@ -9,6 +9,7 @@ import type { CategoryId } from '../lib/types';
 import './FeedPage.css';
 
 const sortOptions: { id: FeedSort; label: string; icon: typeof TrendingUp }[] = [
+  { id: 'shuffle', label: 'عشوائي', icon: Shuffle },
   { id: 'most_ordered', label: 'الأكثر طلباً', icon: TrendingUp },
   { id: 'most_liked', label: 'الأكثر إعجاباً', icon: Heart },
   { id: 'nearest', label: 'الأقرب', icon: MapPin },
@@ -17,7 +18,9 @@ const sortOptions: { id: FeedSort; label: string; icon: typeof TrendingUp }[] = 
 
 export function FeedPage() {
   const { products, stores, categories, user, addToCart } = useApp();
-  const [sort, setSort] = useState<FeedSort>('most_ordered');
+  const [sort, setSort] = useState<FeedSort>('shuffle');
+  // يتغيّر الترتيب العشوائي مع كل إعادة تحميل، ويبقى ثابتاً أثناء التصفح.
+  const [feedSeed] = useState(() => Math.floor(Math.random() * 1_000_000_000) + 1);
   const [category, setCategory] = useState<CategoryId | 'all'>('all');
   const [q, setQ] = useState('');
 
@@ -39,8 +42,8 @@ export function FeedPage() {
     // Only show products from active stores in the public feed.
     const activeStoreIds = new Set(stores.filter(s => s.status === 'active').map(s => s.id));
     const visibleProducts = filtered.filter((p) => activeStoreIds.has(p.storeId) && isProductVisible(p));
-    return rankProducts(visibleProducts, sort, { userLocation: user.location, storeLocations });
-  }, [products, stores, category, q, sort, user.location, storeLocations]);
+    return rankProducts(visibleProducts, sort, { userLocation: user.location, storeLocations, seed: feedSeed });
+  }, [products, stores, category, q, sort, user.location, storeLocations, feedSeed]);
 
   const handleAdd = (productId: string, title: string) => {
     addToCart(productId, 1);

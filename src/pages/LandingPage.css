@@ -7,8 +7,7 @@
 .landing-shell { position: relative; width: min(980px, calc(100% - 32px)); margin: 0 auto; padding: 20px 0 32px; min-height: 100vh; display: flex; flex-direction: column; }
 .landing-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0 24px; }
 .landing-brand { display: inline-flex; align-items: center; gap: 10px; }
-.landing-admin-link { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-faint); padding: 8px 10px; border-radius: 8px; }
-.landing-admin-link:hover { color: var(--ink-muted); background: rgba(0,0,0,0.03); }
+.landing-brand { user-select: none; -webkit-user-select: none; }
 .landing-main { flex: 1; display: flex; flex-direction: column; align-items: center; }
 .landing-hero { text-align: center; max-width: 680px; padding: 24px 0 28px; }
 .landing-title { font-size: clamp(30px, 5vw, 52px); line-height: 1.2; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; margin: 10px 0 16px; }

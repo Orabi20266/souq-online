@@ -19,7 +19,8 @@ function RequireEntry({ children }: { children: JSX.Element }) {
 
 function RequireAdmin({ children }: { children: JSX.Element }) {
   const { adminUnlocked } = useApp();
-  if (!adminUnlocked) return <Navigate to="/welcome" replace />;
+  // غير المصرّح لهم لا يرون وجود الصفحة أصلاً.
+  if (!adminUnlocked) return <Navigate to="/" replace />;
   return children;
 }
 

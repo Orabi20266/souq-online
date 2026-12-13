@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Store, Truck, ShoppingBag, Shield, ArrowLeft, BadgeCheck } from 'lucide-react';
+import { Store, Truck, ShoppingBag, ArrowLeft, BadgeCheck } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { supabase, supabaseConfigured } from '../lib/supabase';
 import { toast } from '../components/Toast';
@@ -14,6 +14,8 @@ export function LandingPage() {
   const [mode, setMode] = useState<'choose' | 'store' | 'courier' | 'admin'>('choose');
   const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState('');
+  // بوابة الإدارة مخفية عن الزوار: ٥ نقرات سريعة على شعار الموقع.
+  const tapsRef = useRef({ count: 0, last: 0 });
   const storeLock = useAttemptLockout('store-register');
   const courierLock = useAttemptLockout('courier-register');
   const adminLock = useAttemptLockout('admin-pin');
@@ -140,13 +142,23 @@ export function LandingPage() {
       <div className="landing-bg" />
       <div className="landing-shell">
         <header className="landing-header">
-          <div className="landing-brand">
+          <div
+            className="landing-brand"
+            onClick={() => {
+              const now = Date.now();
+              const taps = tapsRef.current;
+              if (now - taps.last > 2000) taps.count = 0;
+              taps.last = now;
+              taps.count += 1;
+              if (taps.count >= 5) {
+                taps.count = 0;
+                setMode('admin');
+              }
+            }}
+          >
             <span className="brand-mark"><ShoppingBag size={20} strokeWidth={2.2} /></span>
             <span className="brand-name">سوق <span className="brand-accent">أونلاين</span></span>
           </div>
-          <button className="landing-admin-link" onClick={() => setMode('admin')} aria-label="دخول الإدارة">
-            <Shield size={15} /> الإدارة
-          </button>
         </header>
 
         <main className="landing-main">
@@ -271,6 +283,7 @@ export function LandingPage() {
                 </button>
               </div>
               {adminLock.locked && <p className="lockout-note">رمز خاطئ. الدخول معطّل مؤقتاً — أعد المحاولة بعد {pad(adminLock.remainingSeconds)} ثانية.</p>}
+              <p className="field-hint">صفحة الإدارة غير ظاهرة للزوار. للوصول إليها على هذا الجهاز انقر شعار الموقع ٥ نقرات سريعة.</p>
               <p className="field-hint">الرمز الافتراضي: <code>2026</code> (يمكن تغييره عبر <code>VITE_ADMIN_PIN</code>).</p>
             </form>
           )}

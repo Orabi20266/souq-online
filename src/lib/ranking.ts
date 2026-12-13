@@ -2,7 +2,7 @@ import type { Product } from './types';
 import { distanceKm } from './geo';
 import type { Location } from './types';
 
-export type FeedSort = 'most_ordered' | 'most_liked' | 'newest' | 'nearest';
+export type FeedSort = 'shuffle' | 'most_ordered' | 'most_liked' | 'newest' | 'nearest';
 
 function safeLogNorm(value: number, p95: number): number {
   const denom = Math.log(1 + Math.max(p95, 1));
@@ -30,7 +30,7 @@ export interface ScoredProduct extends Product {
 export function rankProducts(
   products: Product[],
   sort: FeedSort,
-  opts?: { userLocation?: Location; storeLocations?: Record<string, Location> },
+  opts?: { userLocation?: Location; storeLocations?: Record<string, Location>; seed?: number },
 ): ScoredProduct[] {
   const p95Orders = percentile(products.map((p) => p.ordersCount), 95);
   const p95Likes = percentile(products.map((p) => p.likesCount), 95);
@@ -44,7 +44,10 @@ export function rankProducts(
     const sq = 0.7; // MVP placeholder: store quality factor.
 
     let score = 0;
-    if (sort === 'most_ordered') {
+    if (sort === 'shuffle') {
+      // Random feed: the final order is shuffled with a per-page-load seed.
+      score = 0;
+    } else if (sort === 'most_ordered') {
       score = 0.55 * o + 0.20 * l + 0.10 * cr + 0.10 * r + 0.05 * sq;
     } else if (sort === 'most_liked') {
       score = 0.55 * l + 0.20 * o + 0.10 * cr + 0.10 * r + 0.05 * sq;
@@ -62,6 +65,11 @@ export function rankProducts(
     return { ...p, score, distanceKm: distance };
   });
 
+  if (sort === 'shuffle') {
+    // ترتيب عشوائي ثابت خلال نفس تحميل الصفحة، ويتغيّر عند كل إعادة تحميل.
+    return diversify(seededShuffle(scored, opts?.seed ?? 1), 2, 10);
+  }
+
   const sorted = scored.sort((a, b) => {
     if (sort === 'nearest') {
       const da = a.distanceKm ?? Number.POSITIVE_INFINITY;
@@ -76,6 +84,21 @@ export function rankProducts(
   });
 
   return diversify(sorted, 2, 10);
+}
+
+/** Deterministic Fisher-Yates shuffle so a reload changes the order, not every render. */
+function seededShuffle<T>(items: T[], seed: number): T[] {
+  const arr = [...items];
+  let state = (seed || 1) >>> 0;
+  const next = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(next() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
 }
 
 /**
