@@ -33,7 +33,7 @@ export function VendorPage() {
       description: data.description || '',
       price: Number(data.price),
       oldPrice: data.oldPrice ? Number(data.oldPrice) : undefined,
-      currency: 'SAR',
+      currency: 'ILS',
       mediaUrl: data.mediaUrl || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=900&h=1200&fit=crop&auto=format',
       mediaType: 'image',
       stock: Number(data.stock ?? 10),
@@ -245,7 +245,7 @@ function ProductForm({ initial, categories, onCancel, onSave }: { initial: Produ
           </select>
         </label>
         <label className="field field-full"><span className="field-label">وصف المنتج</span><textarea className="input textarea" value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="وصف قصير وواضح..." /></label>
-        <label className="field"><span className="field-label">السعر (ر.س) *</span><input className="input" type="number" min="0" value={form.price} onChange={(e) => set('price', e.target.value)} /></label>
+        <label className="field"><span className="field-label">السعر (₪) *</span><input className="input" type="number" min="0" value={form.price} onChange={(e) => set('price', e.target.value)} /></label>
         <label className="field"><span className="field-label">السعر قبل الخصم (اختياري)</span><input className="input" type="number" min="0" value={form.oldPrice} onChange={(e) => set('oldPrice', e.target.value)} /></label>
         <label className="field"><span className="field-label">المخزون</span><input className="input" type="number" min="0" value={form.stock} onChange={(e) => set('stock', e.target.value)} /></label>
         <label className="field"><span className="field-label">رابط الصورة</span><input className="input" value={form.mediaUrl} onChange={(e) => set('mediaUrl', e.target.value)} placeholder="https://..." /></label>

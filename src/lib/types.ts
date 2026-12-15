@@ -34,12 +34,13 @@ export interface Store {
   ordersCount: number;
   status: StoreStatus;
   plan: StorePlan;
-  monthlyFee: number; // SAR
+  monthlyFee: number; // ILS
   commissionRate: number; // percent, applied after trial
   subscriptionStartedAt?: string;
   commissionStartsAt?: string;
   ownerName?: string;
   ownerPhone?: string;
+  whatsapp?: string;
 }
 
 export type MediaType = 'image' | 'video';
@@ -52,7 +53,7 @@ export interface Product {
   description: string;
   price: number;
   oldPrice?: number;
-  currency: 'SAR';
+  currency: 'ILS';
   mediaUrl: string;
   mediaType: MediaType;
   poster?: string;

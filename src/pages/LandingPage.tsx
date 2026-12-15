@@ -5,6 +5,7 @@ import { useApp } from '../lib/store';
 import { supabase, supabaseConfigured } from '../lib/supabase';
 import { toast } from '../components/Toast';
 import { useAttemptLockout } from '../lib/lockout';
+import { isLocalAdminHost } from '../lib/adminAccess';
 import type { CategoryId } from '../lib/types';
 import './LandingPage.css';
 
@@ -16,11 +17,12 @@ export function LandingPage() {
   const [pin, setPin] = useState('');
   // بوابة الإدارة مخفية عن الزوار: ٥ نقرات سريعة على شعار الموقع.
   const tapsRef = useRef({ count: 0, last: 0 });
+  const localAdmin = isLocalAdminHost();
   const storeLock = useAttemptLockout('store-register');
   const courierLock = useAttemptLockout('courier-register');
   const adminLock = useAttemptLockout('admin-pin');
   const [storeForm, setStoreForm] = useState({
-    storeName: '', ownerName: '', phone: '', address: '', categoryId: 'restaurant' as CategoryId, password: '',
+    storeName: '', ownerName: '', phone: '', whatsapp: '', address: '', categoryId: 'restaurant' as CategoryId, password: '',
   });
   const [courierForm, setCourierForm] = useState({
     name: '', phone: '', vehicle: 'دراجة', idNumber: '', password: '',
@@ -62,6 +64,7 @@ export function LandingPage() {
           category: storeForm.categoryId,
           description: 'متجر جديد بانتظار موافقة الإدارة.',
           address: storeForm.address || 'الرياض',
+          whatsapp: storeForm.whatsapp || storeForm.phone,
           status: 'pending_review',
           plan: 'monthly',
           monthly_fee: 199,
@@ -73,6 +76,7 @@ export function LandingPage() {
         storeName: storeForm.storeName,
         ownerName: storeForm.ownerName,
         phone: storeForm.phone,
+        whatsapp: storeForm.whatsapp || storeForm.phone,
         address: storeForm.address || 'الرياض',
         categoryId: storeForm.categoryId,
         plan: 'monthly',
@@ -126,6 +130,7 @@ export function LandingPage() {
 
   const submitAdmin = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!localAdmin) { toast('صفحة الإدارة متاحة فقط على الجهاز المحلي.', 'error'); return; }
     if (adminLock.locked) { toast(`رمز غير صحيح. حاول بعد ${pad(adminLock.remainingSeconds)} ثانية.`, 'error'); return; }
     if (!pin.trim()) { failWithLock(adminLock, 'أدخل رمز الإدارة'); return; }
     if (unlockAdmin(pin)) {
@@ -152,7 +157,7 @@ export function LandingPage() {
               taps.count += 1;
               if (taps.count >= 5) {
                 taps.count = 0;
-                setMode('admin');
+                if (localAdmin) setMode('admin');
               }
             }}
           >
@@ -203,14 +208,15 @@ export function LandingPage() {
                 <div>
                   <p className="vendor-kicker">تسجيل محل تجاري</p>
                   <h2 className="section-title" style={{fontSize:22}}>أنشئ متجرك على سوق أونلاين</h2>
-                  <p className="section-sub">الخطة: <strong>اشتراك شهري 199 ر.س</strong> لأول فترة، ثم يتحول تلقائياً إلى <strong>نسبة 5%</strong> على الطلبات.</p>
+                  <p className="section-sub">الخطة: <strong>اشتراك شهري 199 ₪</strong> لأول فترة، ثم يتحول تلقائياً إلى <strong>نسبة 5%</strong> على الطلبات.</p>
                 </div>
                 <button type="button" className="btn btn-outline btn-sm" onClick={() => setMode('choose')}>رجوع</button>
               </div>
               <div className="form-grid">
                 <label className="field"><span className="field-label">اسم المتجر *</span><input className="input" value={storeForm.storeName} onChange={e=>setStoreForm({...storeForm,storeName:e.target.value})} required /></label>
                 <label className="field"><span className="field-label">اسم صاحب المتجر *</span><input className="input" value={storeForm.ownerName} onChange={e=>setStoreForm({...storeForm,ownerName:e.target.value})} required /></label>
-                <label className="field"><span className="field-label">رقم الجوال *</span><input className="input" value={storeForm.phone} onChange={e=>setStoreForm({...storeForm,phone:e.target.value})} required placeholder="05xxxxxxxx" /></label>
+                <label className="field"><span className="field-label">رقم الجوال *</span><input className="input" value={storeForm.phone} onChange={e=>setStoreForm({...storeForm,phone:e.target.value})} required placeholder="059xxxxxxx" /></label>
+                <label className="field"><span className="field-label">رقم واتساب للتواصل</span><input className="input" value={storeForm.whatsapp} onChange={e=>setStoreForm({...storeForm,whatsapp:e.target.value})} placeholder="مثال: 97059xxxxxxx (اختياري)" /></label>
                 <label className="field"><span className="field-label">الفئة</span>
                   <select className="input" value={storeForm.categoryId} onChange={e=>setStoreForm({...storeForm,categoryId:e.target.value as CategoryId})}>
                     {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -221,7 +227,7 @@ export function LandingPage() {
               </div>
               <div className="landing-plan-note">
                 <span className="plan-pill">الخطة</span>
-                <span>شهري 199 ر.س للبداية → بعدها 5% عمولة على كل طلب. يتم التفعيل بعد موافقة الإدارة.</span>
+                <span>شهري 199 ₪ للبداية → بعدها 5% عمولة على كل طلب. يتم التفعيل بعد موافقة الإدارة.</span>
               </div>
               <div className="form-actions">
                 <button className="btn btn-primary" type="submit" disabled={busy || storeLock.locked}>
@@ -266,7 +272,7 @@ export function LandingPage() {
             </form>
           )}
 
-          {mode === 'admin' && (
+          {mode === 'admin' && localAdmin && (
             <form className="card landing-form landing-form-narrow" onSubmit={submitAdmin}>
               <div className="landing-form-head">
                 <div>
@@ -283,7 +289,7 @@ export function LandingPage() {
                 </button>
               </div>
               {adminLock.locked && <p className="lockout-note">رمز خاطئ. الدخول معطّل مؤقتاً — أعد المحاولة بعد {pad(adminLock.remainingSeconds)} ثانية.</p>}
-              <p className="field-hint">صفحة الإدارة غير ظاهرة للزوار. للوصول إليها على هذا الجهاز انقر شعار الموقع ٥ نقرات سريعة.</p>
+              <p className="field-hint">هذه الصفحة محلية فقط (localhost) ولا تعمل على الرابط العام.</p>
               <p className="field-hint">الرمز الافتراضي: <code>2026</code> (يمكن تغييره عبر <code>VITE_ADMIN_PIN</code>).</p>
             </form>
           )}

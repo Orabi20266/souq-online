@@ -1,6 +1,6 @@
 import type { OrderStatus } from './types';
 
-export function formatPrice(amount: number, currency = 'ر.س'): string {
+export function formatPrice(amount: number, currency = '₪'): string {
   return `${amount.toLocaleString('ar-SA')} ${currency}`;
 }
 

@@ -3,6 +3,7 @@ import {
   ShoppingBag, Store, Truck, Shield, Home, ShoppingCart, Package, Bell, MapPin, LogOut,
 } from 'lucide-react';
 import { useApp } from '../lib/store';
+import { isLocalAdminHost } from '../lib/adminAccess';
 import type { Role } from '../lib/types';
 import { useState } from 'react';
 import './Layout.css';
@@ -19,6 +20,7 @@ export function Layout() {
   const [showNotifs, setShowNotifs] = useState(false);
   const location = useLocation();
   const unread = notifications.filter((n) => !n.read).length;
+  const localAdmin = isLocalAdminHost();
 
   const navItems = [
     { to: '/', label: 'الرئيسية', icon: Home, roles: ['customer', 'vendor', 'courier', 'admin'] as Role[] },
@@ -27,7 +29,7 @@ export function Layout() {
     { to: '/vendor', label: 'لوحة المتجر', icon: Store, roles: ['vendor', 'admin'] as Role[] },
     { to: '/courier', label: 'التوصيل', icon: Truck, roles: ['courier', 'admin'] as Role[], dot: !!activeOrderForCourier },
     { to: '/admin', label: 'الإدارة', icon: Shield, roles: ['admin'] as Role[], adminOnly: true },
-  ].filter((n) => n.roles.includes(role) && (!('adminOnly' in n && n.adminOnly) || adminUnlocked));
+  ].filter((n) => n.roles.includes(role) && (!('adminOnly' in n && n.adminOnly) || (adminUnlocked && localAdmin)));
 
   return (
     <div className="app-shell">
@@ -99,7 +101,7 @@ export function Layout() {
                 <span className="role-switch-label">{roleLabels[role]}</span>
               </div>
             </div>
-            {adminUnlocked && (
+            {adminUnlocked && localAdmin && (
               <button className="icon-btn" title="قفل الإدارة" aria-label="قفل الإدارة" onClick={lockAdmin}>
                 <LogOut size={18} />
               </button>

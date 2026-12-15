@@ -45,3 +45,12 @@
   .store-logo { margin-top: -52px; width: 76px; height: 76px; }
   .store-name { font-size: 24px; }
 }
+
+.store-whatsapp-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 999px;
+  font-size: 12px; font-weight: 700;
+  color: #15803d; background: #ecfdf3; border: 1px solid #bfe8cd;
+  text-decoration: none; transition: background .15s ease, transform .15s ease;
+}
+.store-whatsapp-link:hover { background: #dcfce7; transform: translateY(-1px); }

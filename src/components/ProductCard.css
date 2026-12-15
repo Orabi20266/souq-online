@@ -211,3 +211,14 @@
   .product-body { padding: 14px; }
   .price-current { font-size: 20px; }
 }
+
+.product-store-meta { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.product-whatsapp-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 10px; border-radius: 999px;
+  font-size: 11px; font-weight: 700;
+  color: #15803d; background: #ecfdf3; border: 1px solid #bfe8cd;
+  text-decoration: none; white-space: nowrap; transition: background .15s ease, transform .15s ease;
+}
+.product-whatsapp-btn:hover { background: #dcfce7; transform: translateY(-1px); }
+.product-whatsapp-btn svg { flex-shrink: 0; }

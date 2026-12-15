@@ -131,7 +131,7 @@ export function AdminPage() {
                   <span className="status-pill" style={{marginRight:'auto', background:status.bg, color:status.color}}><span className="status-dot" />{status.label}</span>
                 </div>
                 <div className="admin-store-plan">
-                  <span><strong>الخطة:</strong> {s.plan === 'monthly' ? `اشتراك شهري ${s.monthlyFee} ر.س` : `عمولة ${s.commissionRate}%`}</span>
+                  <span><strong>الخطة:</strong> {s.plan === 'monthly' ? `اشتراك شهري ${s.monthlyFee} ₪` : `عمولة ${s.commissionRate}%`}</span>
                   <span className="soft">
                     {s.plan === 'monthly'
                       ? `بعد أول شهر يتحول تلقائياً إلى عمولة ${s.commissionRate}% لكل طلب`

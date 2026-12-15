@@ -58,7 +58,7 @@ interface AppContextValue extends AppState {
   enterAsGuest: () => void;
   unlockAdmin: (pin: string) => boolean;
   lockAdmin: () => void;
-  registerStore: (payload: { storeName: string; ownerName: string; phone: string; categoryId: Store['categoryId']; address: string; plan: 'monthly' }) => void;
+  registerStore: (payload: { storeName: string; ownerName: string; phone: string; whatsapp?: string; categoryId: Store['categoryId']; address: string; plan: 'monthly' }) => void;
   reviewStore: (storeId: string, decision: 'approved' | 'rejected') => void;
   registerCourierLocal: (payload: { name: string; phone: string; vehicle: 'دراجة'|'سيارة'|'مشياً'; idNumber: string }) => void;
 }
@@ -473,7 +473,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const lockAdmin = () => setState((s) => ({ ...s, adminUnlocked: false, role: 'customer' }));
 
-  const registerStore = (payload: { storeName: string; ownerName: string; phone: string; categoryId: Store['categoryId']; address: string; plan: 'monthly' }) => {
+  const registerStore = (payload: { storeName: string; ownerName: string; phone: string; whatsapp?: string; categoryId: Store['categoryId']; address: string; plan: 'monthly' }) => {
     const now = nowIso();
     const store: Store = {
       id: uid('s'),
@@ -495,6 +495,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       commissionStartsAt: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
       ownerName: payload.ownerName,
       ownerPhone: payload.phone,
+      whatsapp: (payload.whatsapp || payload.phone || '').replace(/[^\d+]/g, ''),
     };
     setState((s) => ({
       ...s,

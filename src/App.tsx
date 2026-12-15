@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { isLocalAdminHost } from './lib/adminAccess';
 import { Layout } from './components/Layout';
 import { FeedPage } from './pages/FeedPage';
 import { StorePage } from './pages/StorePage';
@@ -19,8 +20,8 @@ function RequireEntry({ children }: { children: JSX.Element }) {
 
 function RequireAdmin({ children }: { children: JSX.Element }) {
   const { adminUnlocked } = useApp();
-  // غير المصرّح لهم لا يرون وجود الصفحة أصلاً.
-  if (!adminUnlocked) return <Navigate to="/" replace />;
+  // صفحة الإدارة محلية فقط ولا تعمل على الرابط العام.
+  if (!isLocalAdminHost() || !adminUnlocked) return <Navigate to="/" replace />;
   return children;
 }
 
