@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { isLocalAdminHost } from './lib/adminAccess';
 import { Layout } from './components/Layout';
 import { FeedPage } from './pages/FeedPage';
@@ -28,11 +28,27 @@ function RequireAdmin({ children }: { children: JSX.Element }) {
 
 export default function App() {
   const { hasEntered, adminUnlocked } = useApp();
-  const adminOnly = isLocalAdminHost() && adminUnlocked;
+  const location = useLocation();
+  const localAdmin = isLocalAdminHost();
+  const adminOnly = localAdmin && adminUnlocked;
+  // الاختصار يفتح /welcome?admin=1: يجب أن تظهر شاشة دخول الإدارة دائماً،
+  // حتى لو كان الزائر قد دخل الموقع سابقاً (hasEntered = true).
+  const adminLogin = localAdmin && new URLSearchParams(location.search).get('admin') === '1';
   return (
     <>
       <Routes>
-        <Route path="/welcome" element={hasEntered ? <Navigate to={adminOnly ? "/admin" : "/"} replace /> : <LandingPage />} />
+        <Route
+          path="/welcome"
+          element={
+            adminLogin
+              ? adminUnlocked
+                ? <Navigate to="/admin" replace />
+                : <LandingPage />
+              : hasEntered
+                ? <Navigate to={adminOnly ? "/admin" : "/"} replace />
+                : <LandingPage />
+          }
+        />
         <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
         <Route element={<RequireEntry><Layout /></RequireEntry>}>
           <Route path="/" element={adminOnly ? <Navigate to="/admin" replace /> : <FeedPage />} />
