@@ -130,6 +130,8 @@ export interface CourierProfile {
   idBackName?: string;
   isAvailable: boolean;
   isOnDelivery: boolean;
+  /** أوقفه المدير: لا يمكنه استقبال الطلبات حتى يُعاد تفعيله. */
+  isSuspended?: boolean;
   location: Location;
   completedDeliveries: number;
   earnings: number;

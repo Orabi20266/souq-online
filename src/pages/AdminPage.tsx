@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Shield, Store, BadgeCheck, XCircle, CheckCircle2, Clock, ShoppingBag, Truck, AlertTriangle, Lock } from 'lucide-react';
+import { Shield, Store, BadgeCheck, XCircle, CheckCircle2, Clock, ShoppingBag, Truck, AlertTriangle, Lock, Power } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/store';
 import { formatPrice, formatRelativeTime, orderStatusMeta } from '../lib/format';
@@ -7,7 +7,7 @@ import { toast } from '../components/Toast';
 import './AdminPage.css';
 
 export function AdminPage() {
-  const { orders, stores, products, couriers, reviewCourierKyc, reviewStore, removeStore, removeCourier, lockAdmin } = useApp();
+  const { orders, stores, products, couriers, reviewCourierKyc, reviewStore, setStoreSuspended, removeStore, setCourierSuspended, removeCourier, lockAdmin } = useApp();
   const nav = useNavigate();
   const [tab, setTab] = useState<'kyc' | 'orders' | 'stores'>('stores');
 
@@ -58,6 +58,9 @@ export function AdminPage() {
                   <div className="kyc-review-name-row">
                     <h3 className="kyc-review-name">{c.name}</h3>
                     <KycStatusPill status={c.kycStatus} />
+                    {c.isSuspended && (
+                      <span className="status-pill" style={{ background: '#fee2e2', color: '#b91c1c' }}><span className="status-dot" />موقوف</span>
+                    )}
                   </div>
                   <div className="kyc-review-meta">
                     <span>الهاتف: {c.phone}</span>
@@ -82,6 +85,14 @@ export function AdminPage() {
                     <XCircle size={15} /> رفض
                   </button>
                 )}
+                <button className={`btn btn-outline btn-sm ${c.isSuspended ? '' : 'danger'}`} onClick={() => {
+                  const next = !c.isSuspended;
+                  if (next && !window.confirm(`إيقاف السائق "${c.name}"؟ سيتم إلغاء إسناد طلباته النشطة.`)) return;
+                  setCourierSuspended(c.id, next);
+                  toast(next ? `تم إيقاف السائق ${c.name}` : `تمت إعادة تفعيل السائق ${c.name}`, 'success');
+                }}>
+                  <Power size={15} /> {c.isSuspended ? 'تفعيل السائق' : 'إيقاف السائق'}
+                </button>
                 <button className="btn btn-outline btn-sm danger" onClick={() => {
                   if (window.confirm(`إزالة السائق "${c.name}"؟ سيتم إلغاء إسناد طلباته النشطة.`)) {
                     removeCourier(c.id);
@@ -161,16 +172,34 @@ export function AdminPage() {
                   <div><span className="admin-store-stat-v">{storeOrders}</span><span className="admin-store-stat-l">طلب</span></div>
                   <div><span className="admin-store-stat-v">{s.rating}</span><span className="admin-store-stat-l">تقييم</span></div>
                 </div>
-                {s.status === 'pending_review' && (
-                  <div className="kyc-review-actions" style={{marginTop:14}}>
-                    <button className="btn btn-primary btn-sm" onClick={() => { reviewStore(s.id, 'approved'); toast(`تم قبول متجر ${s.name}`,'success'); }}>
-                      <CheckCircle2 size={15} /> قبول المتجر
-                    </button>
-                    <button className="btn btn-outline btn-sm" onClick={() => { reviewStore(s.id, 'rejected'); toast(`تم رفض متجر ${s.name}`); }}>
-                      <XCircle size={15} /> رفض
-                    </button>
-                  </div>
-                )}
+                <div className="kyc-review-actions" style={{marginTop:14}}>
+                  {s.status === 'pending_review' && (
+                    <>
+                      <button className="btn btn-primary btn-sm" onClick={() => { reviewStore(s.id, 'approved'); toast(`تم قبول متجر ${s.name}`,'success'); }}>
+                        <CheckCircle2 size={15} /> قبول المتجر
+                      </button>
+                      <button className="btn btn-outline btn-sm" onClick={() => { reviewStore(s.id, 'rejected'); toast(`تم رفض متجر ${s.name}`); }}>
+                        <XCircle size={15} /> رفض
+                      </button>
+                    </>
+                  )}
+                  <button className={`btn btn-outline btn-sm ${s.status === 'suspended' ? '' : 'danger'}`} onClick={() => {
+                    const next = s.status !== 'suspended';
+                    if (next && !window.confirm(`إيقاف متجر "${s.name}"؟ ستُخفى منتجاته عن الزبائن.`)) return;
+                    setStoreSuspended(s.id, next);
+                    toast(next ? `تم إيقاف متجر ${s.name}` : `تمت إعادة تفعيل متجر ${s.name}`, 'success');
+                  }}>
+                    <Power size={15} /> {s.status === 'suspended' ? 'تفعيل المتجر' : 'إيقاف المتجر'}
+                  </button>
+                  <button className="btn btn-outline btn-sm danger" onClick={() => {
+                    if (window.confirm(`إزالة متجر "${s.name}"؟ سيتم حذف منتجاته وإلغاء طلباته النشطة.`)) {
+                      removeStore(s.id);
+                      toast(`تمت إزالة متجر ${s.name}`, 'success');
+                    }
+                  }}>
+                    <XCircle size={15} /> إزالة المتجر
+                  </button>
+                </div>
               </div>
             );
           })}

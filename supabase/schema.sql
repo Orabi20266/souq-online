@@ -62,6 +62,7 @@ create table if not exists public.couriers (
   id_back_url text,
   kyc_status text not null default 'submitted' check (kyc_status in ('submitted','under_review','approved','rejected')),
   is_available boolean default false,
+  is_suspended boolean default false,
   lat double precision,
   lng double precision,
   created_at timestamptz default now()

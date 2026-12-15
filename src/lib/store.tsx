@@ -60,8 +60,10 @@ interface AppContextValue extends AppState {
   lockAdmin: () => void;
   registerStore: (payload: { storeName: string; ownerName: string; phone: string; whatsapp?: string; categoryId: Store['categoryId']; address: string; plan: 'monthly' }) => void;
   reviewStore: (storeId: string, decision: 'approved' | 'rejected') => void;
+  setStoreSuspended: (storeId: string, suspended: boolean) => void;
   removeStore: (storeId: string) => void;
   registerCourierLocal: (payload: { name: string; phone: string; vehicle: 'دراجة'|'سيارة'|'مشياً'; idNumber: string }) => void;
+  setCourierSuspended: (courierId: string, suspended: boolean) => void;
   removeCourier: (courierId: string) => void;
 }
 
@@ -351,6 +353,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     let result: { ok: boolean; error?: string } = { ok: false, error: 'الطلب لم يعد متاحاً' };
     setState((s) => {
       const courier = s.couriers.find((c) => c.id === courierId) || s.courier;
+      if (courier.isSuspended) {
+        result = { ok: false, error: 'حسابك موقوف من الإدارة. لا يمكن استقبال الطلبات.' };
+        return s;
+      }
       if (courier.kycStatus !== 'approved') {
         result = { ok: false, error: 'لا يمكن قبول الطلب قبل اعتماد الهوية (KYC).' };
         return s;
@@ -389,7 +395,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const setCourierAvailability = (available: boolean) => {
     setState((s) => {
-      const upd = (c: CourierProfile) => ({ ...c, isAvailable: available && !c.isOnDelivery });
+      const upd = (c: CourierProfile) => ({ ...c, isAvailable: available && !c.isOnDelivery && !c.isSuspended });
       return { ...s, courier: upd(s.courier), couriers: s.couriers.map((c) => (c.id === s.courier.id ? upd(c) : c)) };
     });
   };
@@ -524,6 +530,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const setStoreSuspended = (storeId: string, suspended: boolean) => {
+    setState((s) => {
+      const store = s.stores.find((x) => x.id === storeId);
+      if (!store) return s;
+      const stores = s.stores.map((st) => st.id !== storeId ? st
+        : { ...st, status: suspended ? 'suspended' as const : 'active' as const });
+      const notification = {
+        id: uid('n'),
+        message: suspended
+          ? `تم إيقاف متجر "${store.name}" وإخفاء منتجاته من المنصة.`
+          : `تمت إعادة تفعيل متجر "${store.name}".`,
+        at: nowIso(), read: false,
+      };
+      return { ...s, stores, notifications: [notification, ...s.notifications].slice(0, 30) };
+    });
+  };
+
   const removeStore = (storeId: string) => {
     setState((s) => {
       const store = s.stores.find((x) => x.id === storeId);
@@ -593,6 +616,44 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const setCourierSuspended = (courierId: string, suspended: boolean) => {
+    setState((s) => {
+      const target = s.couriers.find((c) => c.id === courierId);
+      if (!target) return s;
+      const mark = (c: CourierProfile) => c.id !== courierId ? c
+        : { ...c, isSuspended: suspended, isAvailable: suspended ? false : c.isAvailable };
+      const couriers = s.couriers.map(mark);
+      // عند الإيقاف تُعاد الطلبات المسندة إليه إلى قائمة الاستلام.
+      const orders = suspended ? s.orders.map((o) => {
+        if (o.courierId !== courierId || ['delivered', 'cancelled'].includes(o.status)) return o;
+        const nextStatus: OrderStatus = ['courier_assigned', 'picked_up', 'on_the_way'].includes(o.status)
+          ? 'ready_for_pickup'
+          : o.status;
+        return {
+          ...o,
+          courierId: undefined,
+          status: nextStatus,
+          updatedAt: nowIso(),
+          statusHistory: [...o.statusHistory, { status: nextStatus, at: nowIso(), by: 'admin' }],
+        };
+      }) : s.orders;
+      const notification = {
+        id: uid('n'),
+        message: suspended
+          ? `تم إيقاف السائق ${target.name} وإلغاء إسناد طلباته النشطة.`
+          : `تمت إعادة تفعيل السائق ${target.name}.`,
+        at: nowIso(), read: false,
+      };
+      return {
+        ...s,
+        couriers,
+        courier: mark(s.courier),
+        orders,
+        notifications: [notification, ...s.notifications].slice(0, 30),
+      };
+    });
+  };
+
   const value: AppContextValue = {
     ...state,
     categories,
@@ -625,8 +686,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     lockAdmin,
     registerStore,
     reviewStore,
+    setStoreSuspended,
     removeStore,
     registerCourierLocal,
+    setCourierSuspended,
     removeCourier,
   };
 
