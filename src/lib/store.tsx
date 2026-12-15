@@ -473,7 +473,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return ok;
   };
 
-  const lockAdmin = () => setState((s) => ({ ...s, adminUnlocked: false, role: 'customer' }));
+  const lockAdmin = () => setState((s) => ({ ...s, adminUnlocked: false, role: 'customer', hasEntered: false }));
 
   const registerStore = (payload: { storeName: string; ownerName: string; phone: string; whatsapp?: string; categoryId: Store['categoryId']; address: string; plan: 'monthly' }) => {
     const now = nowIso();

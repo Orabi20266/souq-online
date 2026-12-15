@@ -35,13 +35,13 @@ export default function App() {
         <Route path="/welcome" element={hasEntered ? <Navigate to={adminOnly ? "/admin" : "/"} replace /> : <LandingPage />} />
         <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
         <Route element={<RequireEntry><Layout /></RequireEntry>}>
-          <Route path="/" element={<FeedPage />} />
-          <Route path="/store/:id" element={<StorePage />} />
-          <Route path="/cart" element={<CartPage />} />
-          <Route path="/orders" element={<OrdersPage />} />
-          <Route path="/vendor" element={<VendorPage />} />
-          <Route path="/courier" element={<CourierPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/" element={adminOnly ? <Navigate to="/admin" replace /> : <FeedPage />} />
+          <Route path="/store/:id" element={adminOnly ? <Navigate to="/admin" replace /> : <StorePage />} />
+          <Route path="/cart" element={adminOnly ? <Navigate to="/admin" replace /> : <CartPage />} />
+          <Route path="/orders" element={adminOnly ? <Navigate to="/admin" replace /> : <OrdersPage />} />
+          <Route path="/vendor" element={adminOnly ? <Navigate to="/admin" replace /> : <VendorPage />} />
+          <Route path="/courier" element={adminOnly ? <Navigate to="/admin" replace /> : <CourierPage />} />
+          <Route path="*" element={<Navigate to={adminOnly ? "/admin" : "/"} replace />} />
         </Route>
       </Routes>
       <ToastHost />
