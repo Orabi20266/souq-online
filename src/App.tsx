@@ -27,11 +27,13 @@ function RequireAdmin({ children }: { children: JSX.Element }) {
 }
 
 export default function App() {
-  const { hasEntered } = useApp();
+  const { hasEntered, adminUnlocked } = useApp();
+  const adminOnly = isLocalAdminHost() && adminUnlocked;
   return (
     <>
       <Routes>
-        <Route path="/welcome" element={hasEntered ? <Navigate to="/" replace /> : <LandingPage />} />
+        <Route path="/welcome" element={hasEntered ? <Navigate to={adminOnly ? "/admin" : "/"} replace /> : <LandingPage />} />
+        <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
         <Route element={<RequireEntry><Layout /></RequireEntry>}>
           <Route path="/" element={<FeedPage />} />
           <Route path="/store/:id" element={<StorePage />} />
@@ -39,7 +41,6 @@ export default function App() {
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/vendor" element={<VendorPage />} />
           <Route path="/courier" element={<CourierPage />} />
-          <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

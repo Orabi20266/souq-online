@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Shield, Store, BadgeCheck, XCircle, CheckCircle2, Clock, ShoppingBag, Truck, AlertTriangle, Lock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/store';
 import { formatPrice, formatRelativeTime, orderStatusMeta } from '../lib/format';
 import { toast } from '../components/Toast';
 import './AdminPage.css';
 
 export function AdminPage() {
-  const { orders, stores, products, couriers, reviewCourierKyc, reviewStore, removeStore, removeCourier } = useApp();
+  const { orders, stores, products, couriers, reviewCourierKyc, reviewStore, removeStore, removeCourier, lockAdmin } = useApp();
+  const nav = useNavigate();
   const [tab, setTab] = useState<'kyc' | 'orders' | 'stores'>('stores');
 
   const stats = useMemo(() => {
@@ -19,10 +21,18 @@ export function AdminPage() {
 
   return (
     <div className="container admin-page">
-      <div className="page-head">
-        <p className="vendor-kicker">لوحة مدير المنصة</p>
-        <h1 className="section-title">إدارة سوق أونلاين</h1>
-        <p className="section-sub">مراجعة التحقق من السائقين، متابعة الطلبات، وإدارة المتاجر.</p>
+      <div className="page-head page-head-row">
+        <div>
+          <p className="vendor-kicker">لوحة مدير المنصة</p>
+          <h1 className="section-title">إدارة سوق أونلاين</h1>
+          <p className="section-sub">مراجعة التحقق من السائقين، متابعة الطلبات، وإدارة المتاجر.</p>
+        </div>
+        <button
+          className="btn btn-outline btn-sm"
+          onClick={() => { lockAdmin(); nav('/welcome?admin=1', { replace: true }); }}
+        >
+          <Lock size={15} /> قفل الإدارة
+        </button>
       </div>
 
       <div className="admin-stats">
