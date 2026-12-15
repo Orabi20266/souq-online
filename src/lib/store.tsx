@@ -60,7 +60,9 @@ interface AppContextValue extends AppState {
   lockAdmin: () => void;
   registerStore: (payload: { storeName: string; ownerName: string; phone: string; whatsapp?: string; categoryId: Store['categoryId']; address: string; plan: 'monthly' }) => void;
   reviewStore: (storeId: string, decision: 'approved' | 'rejected') => void;
+  removeStore: (storeId: string) => void;
   registerCourierLocal: (payload: { name: string; phone: string; vehicle: 'دراجة'|'سيارة'|'مشياً'; idNumber: string }) => void;
+  removeCourier: (courierId: string) => void;
 }
 
 const STORAGE_KEY = 'souq-online-state-v2';
@@ -522,6 +524,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const removeStore = (storeId: string) => {
+    setState((s) => {
+      const store = s.stores.find((x) => x.id === storeId);
+      if (!store) return s;
+      const stores = s.stores.filter((x) => x.id !== storeId);
+      const products = s.products.filter((p) => p.storeId !== storeId);
+      const productIds = new Set(products.map((p) => p.id));
+      const cart = s.cart.filter((c) => c.storeId !== storeId && productIds.has(c.productId));
+      // Keep historical orders, but unassign active ones tied to the removed store.
+      const orders = s.orders.map((o) => o.storeId === storeId && !['delivered', 'cancelled'].includes(o.status)
+        ? { ...o, status: 'cancelled' as const, updatedAt: nowIso(), statusHistory: [...o.statusHistory, { status: 'cancelled' as const, at: nowIso(), by: 'admin' }] }
+        : o);
+      const notifications = [{ id: uid('n'), message: `تمت إزالة المتجر "${store.name}" ومنتجاته من المنصة.`, at: nowIso(), read: false }, ...s.notifications].slice(0,30);
+      return { ...s, stores, products, cart, orders, notifications };
+    });
+  };
+
   const registerCourierLocal = (payload: { name: string; phone: string; vehicle: 'دراجة'|'سيارة'|'مشياً'; idNumber: string }) => {
     setState((s) => {
       const courier: CourierProfile = {
@@ -534,7 +553,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isAvailable: false,
         isOnDelivery: false,
       };
-      const couriers = s.couriers.map(c => c.id === courier.id ? courier : c);
+      const exists = s.couriers.some(c => c.id === courier.id);
+      const couriers = exists ? s.couriers.map(c => c.id === courier.id ? courier : c) : [courier, ...s.couriers];
       return {
         ...s,
         courier,
@@ -543,6 +563,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         hasEntered: true,
         notifications: [{ id: uid('n'), message: `تم استلام طلب تسجيل السائق ${payload.name} وهو بانتظار المراجعة.`, at: nowIso(), read: false }, ...s.notifications].slice(0,30),
       };
+    });
+  };
+
+  const removeCourier = (courierId: string) => {
+    setState((s) => {
+      const target = s.couriers.find((c) => c.id === courierId);
+      if (!target) return s;
+      const couriers = s.couriers.filter((c) => c.id !== courierId);
+      // Unassign active orders so they can be reassigned.
+      const orders = s.orders.map((o) => {
+        if (o.courierId !== courierId || ['delivered', 'cancelled'].includes(o.status)) return o;
+        const nextStatus: OrderStatus = ['courier_assigned', 'picked_up', 'on_the_way'].includes(o.status)
+          ? 'ready_for_pickup'
+          : o.status;
+        return {
+          ...o,
+          courierId: undefined,
+          status: nextStatus,
+          updatedAt: nowIso(),
+          statusHistory: [...o.statusHistory, { status: nextStatus, at: nowIso(), by: 'admin' }],
+        };
+      });
+      const courier = s.courier.id === courierId
+        ? { ...s.courier, kycStatus: 'not_submitted' as const, isAvailable: false, isOnDelivery: false }
+        : s.courier;
+      const notifications = [{ id: uid('n'), message: `تمت إزالة السائق "${target.name}" من المنصة.`, at: nowIso(), read: false }, ...s.notifications].slice(0,30);
+      return { ...s, couriers, orders, courier, notifications };
     });
   };
 
@@ -578,7 +625,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     lockAdmin,
     registerStore,
     reviewStore,
+    removeStore,
     registerCourierLocal,
+    removeCourier,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

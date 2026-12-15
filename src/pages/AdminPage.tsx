@@ -6,7 +6,7 @@ import { toast } from '../components/Toast';
 import './AdminPage.css';
 
 export function AdminPage() {
-  const { orders, stores, products, couriers, reviewCourierKyc, reviewStore } = useApp();
+  const { orders, stores, products, couriers, reviewCourierKyc, reviewStore, removeStore, removeCourier } = useApp();
   const [tab, setTab] = useState<'kyc' | 'orders' | 'stores'>('stores');
 
   const stats = useMemo(() => {
@@ -72,6 +72,14 @@ export function AdminPage() {
                     <XCircle size={15} /> رفض
                   </button>
                 )}
+                <button className="btn btn-outline btn-sm danger" onClick={() => {
+                  if (window.confirm(`إزالة السائق "${c.name}"؟ سيتم إلغاء إسناد طلباته النشطة.`)) {
+                    removeCourier(c.id);
+                    toast(`تمت إزالة السائق ${c.name}`, 'success');
+                  }
+                }}>
+                  <XCircle size={15} /> إزالة السائق
+                </button>
               </div>
             </div>
           ))}
