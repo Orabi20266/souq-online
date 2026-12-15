@@ -21,7 +21,8 @@ function RequireEntry({ children }: { children: JSX.Element }) {
 function RequireAdmin({ children }: { children: JSX.Element }) {
   const { adminUnlocked } = useApp();
   // صفحة الإدارة محلية فقط ولا تعمل على الرابط العام.
-  if (!isLocalAdminHost() || !adminUnlocked) return <Navigate to="/" replace />;
+  if (!isLocalAdminHost()) return <Navigate to="/" replace />;
+  if (!adminUnlocked) return <Navigate to="/welcome?admin=1" replace />;
   return children;
 }
 

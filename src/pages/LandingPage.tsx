@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Store, Truck, ShoppingBag, ArrowLeft, BadgeCheck } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { supabase, supabaseConfigured } from '../lib/supabase';
@@ -12,12 +12,15 @@ import './LandingPage.css';
 export function LandingPage() {
   const { enterAsGuest, registerStore, registerCourierLocal, categories, unlockAdmin } = useApp();
   const nav = useNavigate();
-  const [mode, setMode] = useState<'choose' | 'store' | 'courier' | 'admin'>('choose');
+  const [searchParams] = useSearchParams();
+  const localAdmin = isLocalAdminHost();
+  const [mode, setMode] = useState<'choose' | 'store' | 'courier' | 'admin'>(() =>
+    localAdmin && searchParams.get('admin') === '1' ? 'admin' : 'choose'
+  );
   const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState('');
   // بوابة الإدارة مخفية عن الزوار: ٥ نقرات سريعة على شعار الموقع.
   const tapsRef = useRef({ count: 0, last: 0 });
-  const localAdmin = isLocalAdminHost();
   const storeLock = useAttemptLockout('store-register');
   const courierLock = useAttemptLockout('courier-register');
   const adminLock = useAttemptLockout('admin-pin');
