@@ -14,6 +14,7 @@ import type {
 } from './types';
 import { distanceKm } from './geo';
 import { shouldRemoveProduct } from './expiry';
+import { verifyAdminPin } from './adminPin';
 
 interface AppState {
   user: UserState;
@@ -56,7 +57,9 @@ interface AppContextValue extends AppState {
   activeOrderForCourier: Order | undefined;
   markNotificationsRead: () => void;
   enterAsGuest: () => void;
-  unlockAdmin: (pin: string) => boolean;
+  /** دخول تاجر/سائق بعد التحقق من كلمة المرور (مشفّرة أو عبر Supabase). */
+  signInExisting: (role: 'vendor' | 'courier', phone: string) => void;
+  unlockAdmin: (pin: string) => Promise<boolean>;
   lockAdmin: () => void;
   registerStore: (payload: { storeName: string; ownerName: string; phone: string; whatsapp?: string; categoryId: Store['categoryId']; address: string; plan: 'monthly' }) => void;
   reviewStore: (storeId: string, decision: 'approved' | 'rejected') => void;
@@ -472,9 +475,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const enterAsGuest = () => setState((s) => ({ ...s, hasEntered: true, role: 'customer' }));
 
-  const unlockAdmin = (pin: string) => {
-    const expected = (import.meta.env.VITE_ADMIN_PIN) || '2026';
-    const ok = pin.trim() === expected;
+  const signInExisting = (role: 'vendor' | 'courier', phone: string) => {
+    setState((s) => {
+      const user = { ...s.user, phone, role } as UserState;
+      if (role === 'courier') {
+        const matched = s.couriers.find((c) => c.phone.replace(/\D/g, '') === phone.replace(/\D/g, ''));
+        return { ...s, hasEntered: true, role, user, courier: matched || s.courier };
+      }
+      return { ...s, hasEntered: true, role, user };
+    });
+  };
+
+  const unlockAdmin = async (pin: string) => {
+    const ok = await verifyAdminPin(pin.trim());
     if (ok) setState((s) => ({ ...s, adminUnlocked: true, hasEntered: true, role: 'admin' }));
     return ok;
   };
@@ -682,6 +695,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     activeOrderForCourier,
     markNotificationsRead,
     enterAsGuest,
+    signInExisting,
     unlockAdmin,
     lockAdmin,
     registerStore,
