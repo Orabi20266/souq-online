@@ -14,9 +14,13 @@ export function LandingPage() {
   const nav = useNavigate();
   const [searchParams] = useSearchParams();
   const localAdmin = isLocalAdminHost();
-  const [mode, setMode] = useState<'choose' | 'store' | 'courier' | 'admin'>(() =>
-    localAdmin && searchParams.get('admin') === '1' ? 'admin' : 'choose'
-  );
+  const [mode, setMode] = useState<'choose' | 'store' | 'courier' | 'admin'>(() => {
+    if (localAdmin && searchParams.get('admin') === '1') return 'admin';
+    const register = searchParams.get('register');
+    if (register === 'store') return 'store';
+    if (register === 'courier') return 'courier';
+    return 'choose';
+  });
   const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState('');
   // بوابة الإدارة مخفية عن الزوار: ٥ نقرات سريعة على شعار الموقع.
@@ -70,7 +74,7 @@ export function LandingPage() {
           name: storeForm.storeName,
           category: storeForm.categoryId,
           description: 'متجر جديد بانتظار موافقة الإدارة.',
-          address: storeForm.address || 'الرياض',
+          address: storeForm.address || 'الخليل، فلسطين',
           whatsapp: storeForm.whatsapp || storeForm.phone,
           status: 'pending_review',
           plan: 'monthly',
@@ -84,7 +88,7 @@ export function LandingPage() {
         ownerName: storeForm.ownerName,
         phone: storeForm.phone,
         whatsapp: storeForm.whatsapp || storeForm.phone,
-        address: storeForm.address || 'الرياض',
+        address: storeForm.address || 'الخليل، فلسطين',
         categoryId: storeForm.categoryId,
         plan: 'monthly',
       });
@@ -233,7 +237,7 @@ export function LandingPage() {
                     {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </label>
-                <label className="field field-full"><span className="field-label">عنوان المتجر / المدينة</span><input className="input" value={storeForm.address} onChange={e=>setStoreForm({...storeForm,address:e.target.value})} placeholder="مثال: حي النخيل، الرياض" /></label>
+                <label className="field field-full"><span className="field-label">عنوان المتجر / المدينة</span><input className="input" value={storeForm.address} onChange={e=>setStoreForm({...storeForm,address:e.target.value})} placeholder="مثال: حي المنصورة، الخليل، فلسطين" /></label>
                 <label className="field"><span className="field-label">كلمة مرور (لحساب Supabase إن وُجد)</span><input className="input" type="password" value={storeForm.password} onChange={e=>setStoreForm({...storeForm,password:e.target.value})} placeholder={supabaseConfigured ? 'مطلوب (6 أحرف على الأقل)' : 'اختياري في الوضع التجريبي'} /></label>
               </div>
               <div className="landing-plan-note">

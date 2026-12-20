@@ -1,4 +1,4 @@
-import type { OrderStatus } from './types';
+import type { OrderStatus, Store } from './types';
 
 export function formatPrice(amount: number, currency = '₪'): string {
   return `${amount.toLocaleString('ar-SA')} ${currency}`;
@@ -40,4 +40,24 @@ export const orderFlow: OrderStatus[] = [
 
 export function statusLabel(status: OrderStatus): string {
   return orderStatusMeta[status].label;
+}
+
+
+/** المدة المتبقية من فترة الاشتراك الشهري قبل التحوّل إلى عمولة. */
+export function formatPlanRemaining(store: Store): string {
+  if (store.status === 'pending_review') return 'لم يبدأ الاشتراك';
+  if (store.plan === 'commission') return 'العمولة سارية';
+  const end = store.commissionStartsAt;
+  if (!end) return '—';
+  const ms = new Date(end).getTime() - Date.now();
+  if (!Number.isFinite(ms)) return '—';
+  if (ms <= 0) return 'انتهت الفترة الشهرية';
+  const days = Math.ceil(ms / 86_400_000);
+  return `متبقّي ${days.toLocaleString('ar-SA')} يوم`;
+}
+
+export function isPlanEndingSoon(store: Store): boolean {
+  if (store.plan !== 'monthly' || !store.commissionStartsAt) return false;
+  const ms = new Date(store.commissionStartsAt).getTime() - Date.now();
+  return Number.isFinite(ms) && ms > 0 && ms <= 7 * 86_400_000;
 }

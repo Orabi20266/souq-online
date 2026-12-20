@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Shield, Store, BadgeCheck, XCircle, CheckCircle2, Clock, ShoppingBag, Truck, AlertTriangle, Lock, Power } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../lib/store';
-import { formatPrice, formatRelativeTime, orderStatusMeta } from '../lib/format';
+import { formatPlanRemaining, formatPrice, formatRelativeTime, isPlanEndingSoon, orderStatusMeta } from '../lib/format';
 import { toast } from '../components/Toast';
 import './AdminPage.css';
 
@@ -161,6 +161,9 @@ export function AdminPage() {
                 </div>
                 <div className="admin-store-plan">
                   <span><strong>الخطة:</strong> {s.plan === 'monthly' ? `اشتراك شهري ${s.monthlyFee} ₪` : `عمولة ${s.commissionRate}%`}</span>
+                  <span className={`plan-remaining ${isPlanEndingSoon(s) ? 'soon' : ''}`}>
+                    ⏳ {formatPlanRemaining(s)}
+                  </span>
                   <span className="soft">
                     {s.plan === 'monthly'
                       ? `بعد أول شهر يتحول تلقائياً إلى عمولة ${s.commissionRate}% لكل طلب`

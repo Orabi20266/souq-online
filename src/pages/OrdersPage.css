@@ -55,3 +55,18 @@
 
 @media (max-width: 900px) { .track-steps { grid-template-columns: repeat(2, minmax(0,1fr)); } .order-detail-grid { grid-template-columns: 1fr; gap: 8px; } }
 @media (max-width: 560px) { .order-card-head { flex-direction: column; } .order-card-head-side { width: 100%; justify-content: space-between; } }
+
+.courier-live-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-top: 10px;
+  background: #f0fdf9;
+  border: 1px solid #bfe8dc;
+  border-radius: 12px;
+}
+.courier-live-info { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-muted); }
+.courier-live-info strong { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: 13px; }

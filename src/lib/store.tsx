@@ -491,7 +491,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       description: 'متجر جديد بانتظار موافقة الإدارة.',
       logo: 'https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=200&h=200&fit=crop&auto=format',
       cover: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&h=600&fit=crop&auto=format',
-      location: { id: uid('ls'), label: 'المتجر', address: payload.address, lat: 24.7136, lng: 46.6753 },
+      location: { id: uid('ls'), label: 'المتجر', address: payload.address || 'الخليل، فلسطين', lat: 31.5327, lng: 35.0946 },
       verified: false,
       rating: 5,
       ordersCount: 0,

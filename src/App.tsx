@@ -33,7 +33,10 @@ export default function App() {
   const adminOnly = localAdmin && adminUnlocked;
   // الاختصار يفتح /welcome?admin=1: يجب أن تظهر شاشة دخول الإدارة دائماً،
   // حتى لو كان الزائر قد دخل الموقع سابقاً (hasEntered = true).
-  const adminLogin = localAdmin && new URLSearchParams(location.search).get('admin') === '1';
+  const params = new URLSearchParams(location.search);
+  const adminLogin = localAdmin && params.get('admin') === '1';
+  // أزرار التسجيل أعلى الشاشة تفتح نموذج التسجيل حتى لو كان الزائر قد دخل سابقاً.
+  const registerIntent = ['store', 'courier'].includes(params.get('register') || '');
   return (
     <>
       <Routes>
@@ -44,9 +47,11 @@ export default function App() {
               ? adminUnlocked
                 ? <Navigate to="/admin" replace />
                 : <LandingPage />
-              : hasEntered
-                ? <Navigate to={adminOnly ? "/admin" : "/"} replace />
-                : <LandingPage />
+              : registerIntent
+                ? <LandingPage />
+                : hasEntered
+                  ? <Navigate to={adminOnly ? "/admin" : "/"} replace />
+                  : <LandingPage />
           }
         />
         <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />

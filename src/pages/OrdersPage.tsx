@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Package, MapPin, Clock, ChevronDown, ChevronUp, Bike, Store, CheckCircle2 } from 'lucide-react';
+import { Package, MapPin, Clock, ChevronDown, ChevronUp, Bike, Store, CheckCircle2, Navigation } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { formatPrice, formatRelativeTime, orderStatusMeta, orderFlow } from '../lib/format';
+import { wazeCourierUrl } from '../lib/waze';
 import type { Order, OrderStatus } from '../lib/types';
 import './OrdersPage.css';
 
 export function OrdersPage() {
-  const { orders, user } = useApp();
+  const { orders, user, couriers, courier } = useApp();
   const myOrders = orders.filter((o) => o.customerId === user.id);
   const active = myOrders.filter((o) => !['delivered', 'cancelled'].includes(o.status));
   const past = myOrders.filter((o) => ['delivered', 'cancelled'].includes(o.status));
@@ -33,14 +34,14 @@ export function OrdersPage() {
         </div>
       ) : (
         <div className="orders-list">
-          {list.map((order) => <OrderCard key={order.id} order={order} defaultOpen={tab === 'active'} />)}
+          {list.map((order) => <OrderCard key={order.id} order={order} defaultOpen={tab === 'active'} couriers={couriers} currentCourier={courier} />)}
         </div>
       )}
     </div>
   );
 }
 
-function OrderCard({ order, defaultOpen }: { order: Order; defaultOpen: boolean }) {
+function OrderCard({ order, defaultOpen, couriers, currentCourier }: { order: Order; defaultOpen: boolean; couriers: ReturnType<typeof useApp>['couriers']; currentCourier: ReturnType<typeof useApp>['courier'] }) {
   const [open, setOpen] = useState(defaultOpen);
   const meta = orderStatusMeta[order.status];
   const currentStep = orderStatusMeta[order.status].step;
@@ -92,6 +93,28 @@ function OrderCard({ order, defaultOpen }: { order: Order; defaultOpen: boolean 
                   <span>السائق في طريقه — يتم تحديث الحالة لحظياً.</span>
                 </div>
               )}
+              {(() => {
+                if (!order.courierId || !['courier_assigned', 'picked_up', 'on_the_way'].includes(order.status)) return null;
+                const driver = couriers.find((c) => c.id === order.courierId) || (currentCourier.id === order.courierId ? currentCourier : undefined);
+                if (!driver) return null;
+                return (
+                  <div className="courier-live-card">
+                    <div className="courier-live-info">
+                      <strong><Bike size={15} /> {driver.name}</strong>
+                      <span>موقعه الحالي: {driver.location.address}</span>
+                    </div>
+                    <a
+                      className="btn btn-outline btn-sm"
+                      href={wazeCourierUrl(driver.location.lat, driver.location.lng)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="فتح موقع السائق على Waze"
+                    >
+                      <Navigation size={15} /> موقع السائق على ويز
+                    </a>
+                  </div>
+                );
+              })()}
             </div>
           )}
 

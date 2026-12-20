@@ -62,6 +62,16 @@ export function Layout() {
           </nav>
 
           <div className="topbar-actions">
+            {(!adminUnlocked || !localAdmin) && (
+              <div className="top-register-actions">
+                <NavLink to="/welcome?register=store" className="top-register-btn" title="تسجيل متجر جديد">
+                  <Store size={15} /> <span>تسجيل متجر</span>
+                </NavLink>
+                <NavLink to="/welcome?register=courier" className="top-register-btn top-register-gold" title="تسجيل سائق توصيل">
+                  <Truck size={15} /> <span>تسجيل سائق</span>
+                </NavLink>
+              </div>
+            )}
             <div className="location-pill" title={user.location.address}>
               <MapPin size={14} />
               <span className="location-pill-text">{user.location.address}</span>

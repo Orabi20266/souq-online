@@ -29,3 +29,6 @@
 
 .btn.danger { color: #b91c1c; border-color: #f2caca; }
 .btn.danger:hover { background: #fff8f8; border-color: #efb5b5; }
+
+.plan-remaining { font-weight: 700; color: #0f766e; }
+.plan-remaining.soon { color: #b45309; }
