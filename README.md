@@ -48,9 +48,30 @@ npm run dev
 ### أوامر أخرى
 
 ```bash
-npm run build     # بناء إنتاج
+npm run build     # بناء إنتاج (ينشئ dist/404.html تلقائياً)
 npm run preview   # معاينة البناء
 ```
+
+## النشر المجاني على Cloudflare Pages
+
+المشروع جاهز للنشر على Cloudflare Pages بدون شراء دومين:
+
+- **Build command:** `npm run build`
+- **Build output:** `dist`
+- **اسم المشروع المقترح:** `souq-online`
+- الرابط بعد النشر: `https://souq-online.pages.dev` (أو الاسم الذي يختاره Cloudflare إذا كان محجزاً)
+
+طريقتان للنشر:
+
+1. **من لوحة Cloudflare (بدون توكن):** `Workers & Pages → Create → Pages → Connect to Git` واختر مستودع `Orabi20266/souq-online` ثم اضبط أمر البناء والمخرجات أعلاه.
+2. **عبر GitHub Actions:** أضف الـ secrets التالية في المستودع:
+   - `CLOUDFLARE_API_TOKEN` بصلاحيات `Account → Cloudflare Pages → Edit`
+   - `CLOUDFLARE_ACCOUNT_ID`
+   ثم يعمل `.github/workflows/deploy-cloudflare.yml` تلقائياً عند كل push إلى `main`.
+
+ملفات مساندة: `wrangler.toml`، `public/_redirects` لتوجيه مسارات SPA، و`public/_headers` لتفعيل CSP وHeaders أمنية على Cloudflare.
+
+> لوحة الإدارة تبقى محلية فقط (`localhost`) ولا تُعرض على الرابط العام; اختصار سطح المكتب هو الطريقة الوحيدة لفتحها.
 
 ## هيكل المشروع
 
