@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { MapPin, Navigation, Package, Clock, BadgeCheck, AlertCircle, CheckCircle2, Bike, Wallet, Power, Upload, LocateFixed } from 'lucide-react';
+import { MapPin, Navigation, Package, Clock, BadgeCheck, AlertCircle, CheckCircle2, Bike, Wallet, Upload, LocateFixed } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { distanceKm, formatDistance, estimateEtaMinutes } from '../lib/geo';
 import { formatPrice, orderStatusMeta } from '../lib/format';
 import type { Order, OrderStatus } from '../lib/types';
 import { toast } from '../components/Toast';
+import { FancyCheck } from '../components/FancyCheck';
 import './CourierPage.css';
 
 export function CourierPage() {
@@ -54,9 +55,20 @@ export function CourierPage() {
         </div>
         <div className="courier-top-actions">
           <button className="btn btn-outline" onClick={simulateMove}><LocateFixed size={16} /> تحديث موقعي</button>
-          <button className={`btn ${courier.isAvailable ? 'btn-soft' : 'btn-primary'}`} onClick={() => setCourierAvailability(!courier.isAvailable)} disabled={courier.kycStatus !== 'approved' || courier.isOnDelivery}>
-            <Power size={16} /> {courier.isAvailable ? 'متاح (إيقاف)' : 'أصبح متاحاً'}
-          </button>
+          <div className="courier-available-toggle">
+            <FancyCheck
+              checked={courier.isAvailable}
+              onChange={(next) => {
+                if (courier.isSuspended) { toast('حسابك موقوف من الإدارة.', 'error'); return; }
+                if (courier.kycStatus !== 'approved') { toast('لا يمكن التفعيل قبل اعتماد الهوية.', 'error'); return; }
+                if (courier.isOnDelivery) { toast('لديك طلب نشط حالياً.', 'error'); return; }
+                setCourierAvailability(next);
+                toast(next ? 'أنت الآن متاح لاستقبال الطلبات' : 'تم إيقاف استقبال الطلبات');
+              }}
+              label={courier.isAvailable ? 'متاح لاستقبال الطلبات' : 'غير متاح'}
+              title="تفعيل/إيقاف استقبال الطلبات"
+            />
+          </div>
         </div>
       </div>
 

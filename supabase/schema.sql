@@ -22,6 +22,7 @@ create table if not exists public.stores (
   logo_url text,
   cover_url text,
   address text,
+  whatsapp text,
   lat double precision,
   lng double precision,
   status text not null default 'pending_review' check (status in ('pending_review','active','suspended','rejected')),
@@ -163,3 +164,53 @@ $$;
 -- Enable once (requires the pg_cron extension on Supabase):
 -- create extension if not exists pg_cron;
 -- select cron.schedule('cleanup-expired-products', '0 * * * *', $$select public.cleanup_expired_products()$$);
+
+-- ============================================================
+-- Security hardening: prevent self-approval / self-suspension bypass.
+-- Owners and couriers may edit their profile but NOT privileged fields.
+-- Only service_role (admin backend) may set status / kyc_status / is_suspended.
+-- ============================================================
+create or replace function public.guard_privileged_fields()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if current_setting('request.jwt.claim.role', true) = 'service_role' then
+    return new;
+  end if;
+
+  if tg_table_name = 'stores' then
+    new.status := old.status;
+    new.plan := old.plan;
+    new.monthly_fee := old.monthly_fee;
+    new.commission_rate := old.commission_rate;
+    new.approved_at := old.approved_at;
+  elsif tg_table_name = 'couriers' then
+    new.kyc_status := old.kyc_status;
+    new.is_suspended := old.is_suspended;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_stores_privileged on public.stores;
+create trigger guard_stores_privileged
+before update on public.stores
+for each row execute function public.guard_privileged_fields();
+
+drop trigger if exists guard_couriers_privileged on public.couriers;
+create trigger guard_couriers_privileged
+before update on public.couriers
+for each row execute function public.guard_privileged_fields();
+
+-- Orders: customers can read their own; couriers can read ready + assigned.
+create policy "customer read own orders" on public.orders for select using (auth.uid() = customer_id);
+create policy "courier read ready or own orders" on public.orders for select using (
+  status = 'ready_for_pickup' or auth.uid() = courier_id
+);
+create policy "customer insert own orders" on public.orders for insert with check (auth.uid() = customer_id);
+create policy "order items read via own order" on public.order_items for select using (
+  exists (select 1 from public.orders o where o.id = order_id and o.customer_id = auth.uid())
+);

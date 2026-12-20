@@ -53,3 +53,7 @@
 .pin-badge.pinned { background: #dcfce7; color: #15803d; }
 .pin-badge.soon { background: #fef3c7; color: #b45309; }
 .row-action.active { color: var(--brand); border-color: #bfdad5; background: #f2faf8; }
+
+.pin-cell { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.pin-remaining { font-size: 11px; color: #7a7a74; font-weight: 600; }
+.pin-remaining.soon { color: #b45309; }

@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Plus, Package, TrendingUp, Heart, ShoppingBag, Pencil, Trash2, X, Image as ImageIcon, Pin, PinOff, Clock } from 'lucide-react';
+import { Plus, Package, TrendingUp, Heart, ShoppingBag, Pencil, Trash2, X, Image as ImageIcon, Clock } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { formatPrice, formatRelativeTime, orderStatusMeta } from '../lib/format';
 import type { OrderStatus, Product } from '../lib/types';
 import { toast } from '../components/Toast';
 import { formatRemaining, isExpiringSoon, POST_TTL_DAYS } from '../lib/expiry';
+import { FancyCheck } from '../components/FancyCheck';
 import './VendorPage.css';
 
 const VENDOR_STORE_ID = 's2'; // demo: Napoli Pizza vendor
@@ -115,25 +116,25 @@ export function VendorPage() {
                     <td>{p.likesCount}</td>
                     <td>{p.ordersCount}</td>
                     <td>
-                      <span className={`pin-badge ${p.pinned ? 'pinned' : isExpiringSoon(p) ? 'soon' : ''}`}>
-                        {p.pinned ? <><Pin size={12} /> مثبّت</> : formatRemaining(p)}
-                      </span>
+                      <div className="pin-cell">
+                        <FancyCheck
+                          checked={Boolean(p.pinned)}
+                          onChange={(next) => {
+                            updateProduct(p.id, { pinned: next });
+                            toast(next ? 'تم تثبيت المنتج (لن يُحذف تلقائياً)' : 'تم إلغاء التثبيت — سيُحذف بعد ٧ أيام من نشره', 'success');
+                          }}
+                          label={p.pinned ? 'مثبّت' : 'تثبيت'}
+                          title={p.pinned ? 'إلغاء التثبيت' : 'تثبيت المنشور (لا يُحذف بعد ٧ أيام)'}
+                        />
+                        {!p.pinned && (
+                          <span className={`pin-remaining ${isExpiringSoon(p) ? 'soon' : ''}`}>{formatRemaining(p)}</span>
+                        )}
+                      </div>
                     </td>
                     <td>
                       <div className="row-actions">
-                        <button
-                          className={`row-action ${p.pinned ? 'active' : ''}`}
-                          onClick={() => {
-                            updateProduct(p.id, { pinned: !p.pinned });
-                            toast(p.pinned ? 'تم إلغاء التثبيت — سيُحذف المنشور بعد ٧ أيام من نشره' : 'تم تثبيت المنتج — لن يُحذف تلقائياً', 'success');
-                          }}
-                          title={p.pinned ? 'إلغاء التثبيت' : 'تثبيت المنشور'}
-                          aria-label={p.pinned ? 'إلغاء التثبيت' : 'تثبيت المنشور'}
-                        >
-                          {p.pinned ? <PinOff size={15} /> : <Pin size={15} />}
-                        </button>
-                        <button className="row-action" onClick={() => { setEditing(p); setTab('add'); }} aria-label="تعديل"><Pencil size={15} /></button>
-                        <button className="row-action danger" onClick={() => { deleteProduct(p.id); toast('تم حذف المنتج'); }} aria-label="حذف"><Trash2 size={15} /></button>
+                        <button className="row-action" onClick={() => { setEditing(p); setTab('add'); }} aria-label="تعديل" title="تعديل"><Pencil size={15} /></button>
+                        <button className="row-action danger" onClick={() => { if (window.confirm('حذف المنتج؟')) { deleteProduct(p.id); toast('تم حذف المنتج'); } }} aria-label="حذف" title="حذف"><Trash2 size={15} /></button>
                       </div>
                     </td>
                   </tr>

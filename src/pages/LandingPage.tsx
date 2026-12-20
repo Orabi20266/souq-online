@@ -51,6 +51,10 @@ export function LandingPage() {
       failWithLock(storeLock, 'رقم الجوال غير صحيح');
       return;
     }
+    if (supabaseConfigured && storeForm.password.length < 6) {
+      failWithLock(storeLock, 'كلمة مرور حساب Supabase مطلوبة (6 أحرف على الأقل)');
+      return;
+    }
     if (storeForm.password && storeForm.password.length < 6) {
       failWithLock(storeLock, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل');
       return;
@@ -59,7 +63,7 @@ export function LandingPage() {
     try {
       if (supabaseConfigured && supabase) {
         const email = `${storeForm.phone.replace(/\D/g,'') || Date.now()}@souq-online.local`;
-        const { data: auth, error } = await supabase.auth.signUp({ email, password: storeForm.password || 'Souq@12345', options: { data: { role: 'vendor', name: storeForm.ownerName, phone: storeForm.phone } } });
+        const { data: auth, error } = await supabase.auth.signUp({ email, password: storeForm.password, options: { data: { role: 'vendor', name: storeForm.ownerName, phone: storeForm.phone } } });
         if (error) throw error;
         await supabase.from('stores').insert({
           owner_id: auth.user?.id || null,
@@ -103,6 +107,10 @@ export function LandingPage() {
       failWithLock(courierLock, 'رقم الجوال غير صحيح');
       return;
     }
+    if (supabaseConfigured && courierForm.password.length < 6) {
+      failWithLock(courierLock, 'كلمة مرور حساب Supabase مطلوبة (6 أحرف على الأقل)');
+      return;
+    }
     if (courierForm.password && courierForm.password.length < 6) {
       failWithLock(courierLock, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل');
       return;
@@ -111,7 +119,7 @@ export function LandingPage() {
     try {
       if (supabaseConfigured && supabase) {
         const email = `${courierForm.phone.replace(/\D/g,'') || Date.now()}@courier.souq-online.local`;
-        const { data: auth, error } = await supabase.auth.signUp({ email, password: courierForm.password || 'Souq@12345', options: { data: { role: 'courier', name: courierForm.name, phone: courierForm.phone } } });
+        const { data: auth, error } = await supabase.auth.signUp({ email, password: courierForm.password, options: { data: { role: 'courier', name: courierForm.name, phone: courierForm.phone } } });
         if (error) throw error;
         await supabase.from('couriers').insert({
           user_id: auth.user?.id || null,
@@ -226,7 +234,7 @@ export function LandingPage() {
                   </select>
                 </label>
                 <label className="field field-full"><span className="field-label">عنوان المتجر / المدينة</span><input className="input" value={storeForm.address} onChange={e=>setStoreForm({...storeForm,address:e.target.value})} placeholder="مثال: حي النخيل، الرياض" /></label>
-                <label className="field"><span className="field-label">كلمة مرور (لحساب Supabase إن وُجد)</span><input className="input" type="password" value={storeForm.password} onChange={e=>setStoreForm({...storeForm,password:e.target.value})} placeholder="اختياري في الوضع التجريبي" /></label>
+                <label className="field"><span className="field-label">كلمة مرور (لحساب Supabase إن وُجد)</span><input className="input" type="password" value={storeForm.password} onChange={e=>setStoreForm({...storeForm,password:e.target.value})} placeholder={supabaseConfigured ? 'مطلوب (6 أحرف على الأقل)' : 'اختياري في الوضع التجريبي'} /></label>
               </div>
               <div className="landing-plan-note">
                 <span className="plan-pill">الخطة</span>
@@ -293,7 +301,7 @@ export function LandingPage() {
               </div>
               {adminLock.locked && <p className="lockout-note">رمز خاطئ. الدخول معطّل مؤقتاً — أعد المحاولة بعد {pad(adminLock.remainingSeconds)} ثانية.</p>}
               <p className="field-hint">هذه الصفحة محلية فقط (localhost) ولا تعمل على الرابط العام.</p>
-              <p className="field-hint">الرمز الافتراضي: <code>2026</code> (يمكن تغييره عبر <code>VITE_ADMIN_PIN</code>).</p>
+              <p className="field-hint">الرمز يُضبط عبر المتغير <code>VITE_ADMIN_PIN</code> على جهاز المدير. لا تشاركه.</p>
             </form>
           )}
         </main>
