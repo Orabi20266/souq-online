@@ -15,9 +15,10 @@ export function LandingPage() {
   const nav = useNavigate();
   const [searchParams] = useSearchParams();
   const localAdmin = isLocalAdminHost();
-  const [mode, setMode] = useState<'choose' | 'store' | 'courier' | 'signin' | 'admin'>(() => {
+  const [mode, setMode] = useState<'choose' | 'signup' | 'store' | 'courier' | 'signin' | 'admin'>(() => {
     if (localAdmin && searchParams.get('admin') === '1') return 'admin';
     const register = searchParams.get('register');
+    if (register === 'signup') return 'signup';
     if (register === 'store') return 'store';
     if (register === 'courier') return 'courier';
     return 'choose';
@@ -248,26 +249,17 @@ export function LandingPage() {
 
           {mode === 'choose' && (
             <div className="landing-cards">
-              <button className="landing-card card" onClick={() => setMode('store')}>
-                <span className="landing-card-icon tone-brand"><Store size={26} /></span>
+              <button className="landing-card card" onClick={() => setMode('signup')}>
+                <span className="landing-card-icon tone-brand"><BadgeCheck size={26} /></span>
                 <div className="landing-card-body">
-                  <h2>تسجيل كمحل تجاري</h2>
-                  <p>اعرض منتجاتك واستقبل الطلبات. اشتراك شهري لأول شهر ثم نسبة مئوية على الطلبات.</p>
-                </div>
-                <span className="landing-card-arrow"><ArrowLeft size={18} /></span>
-              </button>
-
-              <button className="landing-card card" onClick={() => setMode('courier')}>
-                <span className="landing-card-icon tone-gold"><Truck size={26} /></span>
-                <div className="landing-card-body">
-                  <h2>تسجيل كسائق توصيل</h2>
-                  <p>سجّل بياناتك وارفع هويتك، وبعد اعتماد الإدارة استقبل طلبات قريبة منك.</p>
+                  <h2>إنشاء حساب</h2>
+                  <p>أنشئ حساباً جديداً كمتجر أو كعامل توصيل، ثم فعّل حسابك وابدأ العمل.</p>
                 </div>
                 <span className="landing-card-arrow"><ArrowLeft size={18} /></span>
               </button>
 
               <button className="landing-card card" onClick={() => setMode('signin')}>
-                <span className="landing-card-icon tone-brand"><LogIn size={26} /></span>
+                <span className="landing-card-icon tone-gold"><LogIn size={26} /></span>
                 <div className="landing-card-body">
                   <h2>دخول تاجر / سائق</h2>
                   <p>سجّل الدخول بجوالك وكلمة المرور المحفوظة كـ hash. محاولات خاطئة محدودة ومقفلة.</p>
@@ -284,6 +276,37 @@ export function LandingPage() {
             </div>
           )}
 
+          {mode === 'signup' && (
+            <div className="landing-cards">
+              <div className="landing-form-head" style={{ marginBottom: 4 }}>
+                <div>
+                  <p className="vendor-kicker">إنشاء حساب جديد</p>
+                  <h2 className="section-title" style={{ fontSize: 22 }}>اختر نوع الحساب</h2>
+                  <p className="section-sub">أنشئ حساب متجر لعرض منتجاتك، أو حساب عامل توصيل لاستقبال الطلبات.</p>
+                </div>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setMode('signup')}>رجوع</button>
+              </div>
+
+              <button className="landing-card card" onClick={() => setMode('store')}>
+                <span className="landing-card-icon tone-brand"><Store size={26} /></span>
+                <div className="landing-card-body">
+                  <h2>إنشاء حساب متجر</h2>
+                  <p>سجّل متجرك واعرض منتجاتك. اشتراك شهري 199 ₪ لأول فترة ثم 5% عمولة.</p>
+                </div>
+                <span className="landing-card-arrow"><ArrowLeft size={18} /></span>
+              </button>
+
+              <button className="landing-card card" onClick={() => setMode('courier')}>
+                <span className="landing-card-icon tone-gold"><Truck size={26} /></span>
+                <div className="landing-card-body">
+                  <h2>إنشاء حساب عامل توصيل</h2>
+                  <p>سجّل كسائق توصيل، ارفع هويتك، وبعد اعتماد الإدارة استقبل الطلبات القريبة.</p>
+                </div>
+                <span className="landing-card-arrow"><ArrowLeft size={18} /></span>
+              </button>
+            </div>
+          )}
+
           {mode === 'store' && (
             <form className="card landing-form" onSubmit={submitStore}>
               <div className="landing-form-head">
@@ -292,7 +315,7 @@ export function LandingPage() {
                   <h2 className="section-title" style={{fontSize:22}}>أنشئ متجرك على سوق أونلاين</h2>
                   <p className="section-sub">الخطة: <strong>اشتراك شهري 199 ₪</strong> لأول فترة، ثم يتحول تلقائياً إلى <strong>نسبة 5%</strong> على الطلبات.</p>
                 </div>
-                <button type="button" className="btn btn-outline btn-sm" onClick={() => setMode('choose')}>رجوع</button>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setMode('signup')}>رجوع</button>
               </div>
               <div className="form-grid">
                 <label className="field"><span className="field-label">اسم المتجر *</span><input className="input" value={storeForm.storeName} onChange={e=>setStoreForm({...storeForm,storeName:e.target.value})} required /></label>

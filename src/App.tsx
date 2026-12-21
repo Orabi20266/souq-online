@@ -36,7 +36,7 @@ export default function App() {
   const params = new URLSearchParams(location.search);
   const adminLogin = localAdmin && params.get('admin') === '1';
   // أزرار التسجيل أعلى الشاشة تفتح نموذج التسجيل حتى لو كان الزائر قد دخل سابقاً.
-  const registerIntent = ['store', 'courier'].includes(params.get('register') || '');
+  const registerIntent = ['signup', 'store', 'courier'].includes(params.get('register') || '');
   return (
     <>
       <Routes>
